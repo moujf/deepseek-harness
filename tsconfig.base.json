@@ -34,6 +34,7 @@
       "@nanxiaoning/dsh-client-ui-portal-scaffold": ["./packages/experimental/nanxiaoning-client-ui-portal-scaffold/src/index.ts"],
       "@nanxiaoning/dsh-client-ui-portal-scaffold/client": ["./packages/experimental/nanxiaoning-client-ui-portal-scaffold/src/client/index.ts"],
       "@nanxiaoning/dsh-portal-scaffold": ["./packages/experimental/nanxiaoning-portal-scaffold/src/index.ts"],
+      "@nanxiaoning/dsh-bundle-portal": ["./packages/experimental/nanxiaoning-bundle-portal/src/index.ts"],
       "@deepseek-ai/dsh-desktop-publisher/*": ["./apps/desktop-publisher/src/*"],
       "@deepseek-ai/dsh-client-script-realm": ["./packages/client/script-realm/src/index.ts"],
       "@deepseek-ai/dsh-client-script-realm/client": ["./packages/client/script-realm/src/client/index.ts"],

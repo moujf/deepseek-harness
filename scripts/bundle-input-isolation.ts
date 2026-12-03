@@ -3,7 +3,15 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { hasExperimentalPackageReference, isExperimentalPackageName } from './experimental-package-policy.ts'
+import { hasExperimentalPackageReference, isExperimentalPackageName, PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES } from './experimental-package-policy.ts'
+
+/** Package directories under `packages/experimental/` that own their bundler inputs as private overlays. */
+const privateExperimentalDirectories = new Set(PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES.map(directory => directory.split('/').at(-1) ?? ''))
+
+/** Whether an experimental-directory segment names a private external-scope overlay package. */
+function isPrivateExperimentalDirectory(segment: string): boolean {
+  return privateExperimentalDirectories.has(segment)
+}
 
 /** Package identities are cached only within one build. */
 export class BundleInputIsolation {
@@ -43,7 +51,14 @@ export class BundleInputIsolation {
     if (file === undefined) return
     const lexical = relative(resolve(this.repository, 'packages/experimental'), file)
     if (lexical === '' || lexical !== '..' && !lexical.startsWith(`..${sep}`) && !isAbsolute(lexical)) {
-      throw new Error(`${this.label}: experimental input ${id}`)
+      // Private experimental directories (external-scope enterprise overlays) own
+      // their inputs like ordinary non-experimental packages, so exempt them from
+      // the location check; the package-name check below still rejects real
+      // experimental packages that would leak into a stable client bundle.
+      const exempt = isPrivateExperimentalDirectory(lexical.split(sep)[0] ?? '')
+      if (!exempt) {
+        throw new Error(`${this.label}: experimental input ${id}`)
+      }
     }
     let existing = file
     if (!allowMissing && !existsSync(file)) throw new Error(`${this.label}: input ${id} is missing`)
