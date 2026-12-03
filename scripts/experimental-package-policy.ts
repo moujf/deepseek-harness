@@ -130,7 +130,11 @@ export const PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES: readonly string[] = [
   // The Nan Xiaoning enterprise portal overlay: private @nanxiaoning packages that
   // consume official capabilities through the bundle layer and are never published.
   'packages/experimental/nanxiaoning-bundle-portal',
+  'packages/experimental/nanxiaoning-agent-registry',
   'packages/experimental/nanxiaoning-client-ui-portal-scaffold',
+  'packages/experimental/nanxiaoning-enterprise-auth',
+  'packages/experimental/nanxiaoning-mcp-governance',
+  'packages/experimental/nanxiaoning-tool-catalog',
   'packages/experimental/nanxiaoning-portal-contract',
   'packages/experimental/nanxiaoning-portal-scaffold',
 ]

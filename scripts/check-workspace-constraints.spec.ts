@@ -201,10 +201,14 @@ describe('experimental workspace constraints', () => {
 
   it('keeps the private experimental directory set explicit', () => {
     expect(PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES).toEqual([
+      'packages/experimental/nanxiaoning-agent-registry',
       'packages/experimental/nanxiaoning-bundle-portal',
       'packages/experimental/nanxiaoning-client-ui-portal-scaffold',
+      'packages/experimental/nanxiaoning-enterprise-auth',
+      'packages/experimental/nanxiaoning-mcp-governance',
       'packages/experimental/nanxiaoning-portal-contract',
       'packages/experimental/nanxiaoning-portal-scaffold',
+      'packages/experimental/nanxiaoning-tool-catalog',
     ])
   })
 

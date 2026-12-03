@@ -711,8 +711,12 @@
     { "path": "./packages/shared-texture/shared-texture/tsconfig.host.json" },
     { "path": "./apps/desktop-host" },
     { "path": "./apps/desktop/tsconfig.host.json" },
+    { "path": "./packages/experimental/nanxiaoning-agent-registry" },
     { "path": "./packages/experimental/nanxiaoning-bundle-portal" },
+    { "path": "./packages/experimental/nanxiaoning-enterprise-auth" },
+    { "path": "./packages/experimental/nanxiaoning-mcp-governance" },
     { "path": "./packages/experimental/nanxiaoning-portal-contract" },
-    { "path": "./packages/experimental/nanxiaoning-portal-scaffold" }
+    { "path": "./packages/experimental/nanxiaoning-portal-scaffold" },
+    { "path": "./packages/experimental/nanxiaoning-tool-catalog" }
   ]
 }

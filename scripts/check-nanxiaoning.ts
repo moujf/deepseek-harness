@@ -42,12 +42,44 @@ const HOST_SCAFFOLD: EnterprisePackage = {
   testConfig: 'packages/experimental/nanxiaoning-portal-scaffold/vitest.config.ts',
 }
 
+const ENTERPRISE_AUTH: EnterprisePackage = {
+  dir: 'packages/experimental/nanxiaoning-enterprise-auth',
+  name: '@nanxiaoning/dsh-enterprise-auth',
+  testConfig: 'packages/experimental/nanxiaoning-enterprise-auth/vitest.config.ts',
+}
+
+const AGENT_REGISTRY: EnterprisePackage = {
+  dir: 'packages/experimental/nanxiaoning-agent-registry',
+  name: '@nanxiaoning/dsh-agent-registry',
+  testConfig: 'packages/experimental/nanxiaoning-agent-registry/vitest.config.ts',
+}
+
+const TOOL_CATALOG: EnterprisePackage = {
+  dir: 'packages/experimental/nanxiaoning-tool-catalog',
+  name: '@nanxiaoning/dsh-tool-catalog',
+  testConfig: 'packages/experimental/nanxiaoning-tool-catalog/vitest.config.ts',
+}
+
+const MCP_GOVERNANCE: EnterprisePackage = {
+  dir: 'packages/experimental/nanxiaoning-mcp-governance',
+  name: '@nanxiaoning/dsh-mcp-governance',
+  testConfig: 'packages/experimental/nanxiaoning-mcp-governance/vitest.config.ts',
+}
+
 const CLIENT_SCAFFOLD: EnterprisePackage = {
   dir: 'packages/experimental/nanxiaoning-client-ui-portal-scaffold',
   name: '@nanxiaoning/dsh-client-ui-portal-scaffold',
 }
 
-const PACKAGES: readonly EnterprisePackage[] = [CONTRACT, HOST_SCAFFOLD, CLIENT_SCAFFOLD]
+const PACKAGES: readonly EnterprisePackage[] = [
+  CONTRACT,
+  ENTERPRISE_AUTH,
+  AGENT_REGISTRY,
+  TOOL_CATALOG,
+  MCP_GOVERNANCE,
+  HOST_SCAFFOLD,
+  CLIENT_SCAFFOLD,
+]
 
 /** Dependency sections read by the offline dependency scan. */
 const DEPENDENCY_SECTIONS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'] as const
@@ -197,7 +229,7 @@ function checkTypecheck(): CheckResult {
     'typecheck',
     process.execPath,
     [tsc, '-b', ...PACKAGES.map(pkg => pkg.dir)],
-    'tsc -b passed for all three enterprise projects',
+    'tsc -b passed for all enterprise projects',
   )
 }
 

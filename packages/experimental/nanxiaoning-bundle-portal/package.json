@@ -31,6 +31,10 @@
   },
   "dependencies": {
     "@nanxiaoning/dsh-client-ui-portal-scaffold": "workspace:*",
-    "@nanxiaoning/dsh-portal-scaffold": "workspace:*"
+    "@nanxiaoning/dsh-portal-scaffold": "workspace:*",
+    "@nanxiaoning/dsh-agent-registry": "workspace:*",
+    "@nanxiaoning/dsh-enterprise-auth": "workspace:*",
+    "@nanxiaoning/dsh-mcp-governance": "workspace:*",
+    "@nanxiaoning/dsh-tool-catalog": "workspace:*"
   }
 }

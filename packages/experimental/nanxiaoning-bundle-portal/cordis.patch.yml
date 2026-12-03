@@ -39,14 +39,24 @@
     - id: client-portal-scaffold
       name: '@nanxiaoning/dsh-client-ui-portal-scaffold'
 
+    # P0 business plugins (skeletons until their packages implement A3/B1/C1/C4).
+    - id: enterprise-auth
+      name: '@nanxiaoning/dsh-enterprise-auth'
+    - id: agent-registry
+      name: '@nanxiaoning/dsh-agent-registry'
+      config:
+        requireApproval: false
+    - id: tool-catalog
+      name: '@nanxiaoning/dsh-tool-catalog'
+    - id: mcp-governance
+      name: '@nanxiaoning/dsh-mcp-governance'
+
 # ── future portal plugins (packages not created yet; keep commented) ────────
 # When a package lands, move its row into the insert list above (or a new
 # insert list) and add the package to this bundle's `dependencies` so profile
 # policy can bind the row to this bundle. Ids follow the interface contract
 # §11.2; configuration goes in the inserted row's `config` key.
 #
-# - id: enterprise-auth
-#   name: '@nanxiaoning/dsh-enterprise-auth'
 # - id: client-enterprise-auth
 #   name: '@nanxiaoning/dsh-client-ui-enterprise-auth'
 # - id: portal-shell
@@ -57,14 +67,8 @@
 #   name: '@nanxiaoning/dsh-portal-task-cards'
 # - id: client-assistant
 #   name: '@nanxiaoning/dsh-client-ui-assistant'
-# - id: agent-registry
-#   name: '@nanxiaoning/dsh-agent-registry'
 # - id: client-agent-directory
 #   name: '@nanxiaoning/dsh-client-ui-agent-directory'
-# - id: tool-catalog
-#   name: '@nanxiaoning/dsh-tool-catalog'
-# - id: mcp-governance
-#   name: '@nanxiaoning/dsh-mcp-governance'
 # - id: client-mcp-admin
 #   name: '@nanxiaoning/dsh-client-ui-mcp-admin'
 # - id: client-enterprise-admin
