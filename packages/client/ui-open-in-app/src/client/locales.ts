@@ -9,6 +9,7 @@ const PRODUCT_NAMES = {
   'app.vscode': 'VS Code',
   'app.vscodeinsiders': 'VS Code Insiders',
   'app.windsurf': 'Windsurf',
+  'app.trae': 'Trae',
   'app.zed': 'Zed',
   'app.sublimetext': 'Sublime Text',
   'app.xcode': 'Xcode',

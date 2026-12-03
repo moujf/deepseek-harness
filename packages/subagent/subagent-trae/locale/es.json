@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Subagente de Trae",
+    "description": "Delega una tarea en la aplicación de escritorio Trae instalada localmente a través de un puente de bucle local."
+  }
+}

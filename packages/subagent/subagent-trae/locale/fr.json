@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Sous-agent Trae",
+    "description": "Délègue une tâche à l'application de bureau Trae installée localement via un pont en boucle locale."
+  }
+}

@@ -127,7 +127,7 @@ describe('experimental workspace constraints', () => {
       ...experimental,
       manifest: { ...experimental.manifest, name: '@deepseek-ai/dsh-prototype' },
     })).toEqual([
-      '@deepseek-ai/dsh-prototype: experimental package name must be declared for this directory in EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS (scripts/experimental-package-policy.ts)',
+      '@deepseek-ai/dsh-prototype: experimental package name must be declared for this directory in EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS (scripts/experimental-package-policy.ts), or the directory must be listed in PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES for a private external-scope package',
     ])
   })
 
@@ -199,8 +199,13 @@ describe('experimental workspace constraints', () => {
     ])
   })
 
-  it('keeps the current experimental publication set unrestricted', () => {
-    expect(PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES).toEqual([])
+  it('keeps the private experimental directory set explicit', () => {
+    expect(PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES).toEqual([
+      'packages/experimental/nanxiaoning-bundle-portal',
+      'packages/experimental/nanxiaoning-client-ui-portal-scaffold',
+      'packages/experimental/nanxiaoning-portal-contract',
+      'packages/experimental/nanxiaoning-portal-scaffold',
+    ])
   })
 
   it('limits the public default to experimental package directories', () => {

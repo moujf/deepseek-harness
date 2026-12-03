@@ -651,6 +651,7 @@
     { "path": "./packages/subagent/subagent-acp" },
     { "path": "./packages/subagent/subagent-claude-code" },
     { "path": "./packages/subagent/subagent-codex" },
+    { "path": "./packages/subagent/subagent-trae" },
     { "path": "./packages/experimental/subagent-oar" },
     { "path": "./packages/experimental/tool-subagent-oar" },
     { "path": "./packages/subagent/subagent-dsh-sdk" },
@@ -709,6 +710,8 @@
     { "path": "./apps/plugin-market-generator" },
     { "path": "./packages/shared-texture/shared-texture/tsconfig.host.json" },
     { "path": "./apps/desktop-host" },
-    { "path": "./apps/desktop/tsconfig.host.json" }
+    { "path": "./apps/desktop/tsconfig.host.json" },
+    { "path": "./packages/experimental/nanxiaoning-portal-contract" },
+    { "path": "./packages/experimental/nanxiaoning-portal-scaffold" }
   ]
 }

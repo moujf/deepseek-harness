@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Trae subagent",
+    "description": "Delegate one task to the locally installed Trae desktop application through a loopback bridge."
+  }
+}

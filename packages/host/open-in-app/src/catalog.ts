@@ -252,6 +252,21 @@ export const OPEN_IN_APP_CATALOG: readonly OpenInAppApp[] = [
     },
   },
   {
+    id: 'trae',
+    platforms: {
+      darwin: macApp('Trae CN.app', 'Trae.app'),
+      win32: spec(
+        installRecord('Trae CN', 'Trae CN.exe'),
+        installRecord('Trae', 'Trae.exe'),
+        file([
+          '${LOCALAPPDATA}/Programs/Trae CN/Trae CN.exe',
+          '${LOCALAPPDATA}/Programs/Trae/Trae.exe',
+        ]),
+      ),
+      linux: spec(cli('trae-cn'), cli('trae')),
+    },
+  },
+  {
     id: 'zed',
     platforms: {
       darwin: macApp('Zed.app', 'Zed Preview.app'),

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Subagente do Trae",
+    "description": "Delega uma tarefa ao aplicativo de desktop Trae instalado localmente por meio de uma ponte local."
+  }
+}

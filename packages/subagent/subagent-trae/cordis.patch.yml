@@ -1,0 +1,9 @@
+- insert:
+    - id: subagent-trae
+      name: '@deepseek-ai/dsh-subagent-trae'
+    - id: tool-subagent-trae
+      name: '@deepseek-ai/dsh-tool-subagent'
+      config:
+        provider: trae
+        toolName: subagent_trae
+        maxDepth: provider-managed

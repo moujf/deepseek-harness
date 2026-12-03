@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Trae-Subagent",
+    "description": "Delegiert eine Aufgabe über eine Localhost-Bridge an die lokal installierte Trae-Desktopanwendung."
+  }
+}

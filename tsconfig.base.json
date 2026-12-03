@@ -28,6 +28,12 @@
     // not declaration path aliases, keep each package/vendor source compiled
     // under its own tsconfig boundary.
     "paths": {
+      "@nanxiaoning/dsh-portal-contract": ["./packages/experimental/nanxiaoning-portal-contract/src/index.ts"],
+      "@nanxiaoning/dsh-portal-contract/types": ["./packages/experimental/nanxiaoning-portal-contract/src/types.ts"],
+      "@nanxiaoning/dsh-portal-contract/*": ["./packages/experimental/nanxiaoning-portal-contract/src/*"],
+      "@nanxiaoning/dsh-client-ui-portal-scaffold": ["./packages/experimental/nanxiaoning-client-ui-portal-scaffold/src/index.ts"],
+      "@nanxiaoning/dsh-client-ui-portal-scaffold/client": ["./packages/experimental/nanxiaoning-client-ui-portal-scaffold/src/client/index.ts"],
+      "@nanxiaoning/dsh-portal-scaffold": ["./packages/experimental/nanxiaoning-portal-scaffold/src/index.ts"],
       "@deepseek-ai/dsh-desktop-publisher/*": ["./apps/desktop-publisher/src/*"],
       "@deepseek-ai/dsh-client-script-realm": ["./packages/client/script-realm/src/index.ts"],
       "@deepseek-ai/dsh-client-script-realm/client": ["./packages/client/script-realm/src/client/index.ts"],
@@ -682,6 +688,7 @@
       "@deepseek-ai/dsh-subagent-dsh-sdk": ["./packages/subagent/subagent-dsh-sdk/src"],
       "@deepseek-ai/dsh-subagent-fork-in-process": ["./packages/subagent/subagent-fork-in-process/src"],
       "@deepseek-ai/dsh-subagent-spawn-in-process": ["./packages/subagent/subagent-spawn-in-process/src"],
+      "@deepseek-ai/dsh-subagent-trae": ["./packages/subagent/subagent-trae/src"],
       "@deepseek-ai/dsh-subprocess": ["./packages/subprocess/subprocess/src"],
       "@deepseek-ai/dsh-subprocess-local": ["./packages/subprocess/subprocess-local/src"],
       "@deepseek-ai/dsh-subprocess-ssh": ["./packages/ssh/subprocess-ssh/src"],

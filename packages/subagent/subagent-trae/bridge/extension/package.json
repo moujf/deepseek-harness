@@ -1,0 +1,41 @@
+{
+  "name": "dsh-trae-bridge",
+  "publisher": "deepseek-ai",
+  "displayName": "DeepSeek Harness Trae Bridge",
+  "description": "Local loopback bridge that lets DeepSeek Harness dispatch one-shot tasks to Trae's AI chat.",
+  "version": "0.1.2",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.107.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./main.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "configuration": {
+      "title": "DeepSeek Harness Trae Bridge",
+      "properties": {
+        "dshTraeBridge.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Serve the loopback bridge that DeepSeek Harness uses to dispatch tasks to this Trae window."
+        },
+        "dshTraeBridge.dataFolder": {
+          "type": "string",
+          "default": ".trae-cn",
+          "description": "Trae data folder name under the user home directory where the bridge discovery file is written (.trae-cn for Trae CN, .trae for international Trae)."
+        },
+        "dshTraeBridge.focusKeys": {
+          "type": "string",
+          "default": "^u",
+          "description": "SendKeys chord that focuses Trae's side AI chat input (Ctrl+U by default). Adjust when a Trae version or a custom keymap moves it."
+        }
+      }
+    }
+  }
+}
