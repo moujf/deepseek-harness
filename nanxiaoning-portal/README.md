@@ -1,0 +1,81 @@
+# 南小宁·经办智能门户（P0）
+
+本目录是 P0 的设计、契约、验证与任务状态。新会话从这里续接。
+
+## 当前状态（2026-12-03）
+
+| 项 | 状态 |
+|---|---|
+| 设计与可行性验证 | ✅ 完成 |
+| H1 spike | ✅ 6 项有结论，4/4 测试通过 |
+| 工程脚手架（T0） | 🟡 T0-1~T0-4 完成，T0-5 待启动 |
+| 业务插件实现 | ⬜ 未开始 |
+| 联调验收 | ⬜ 未开始 |
+
+进度口径：64 个任务，完成 12，未开始 52。明细见 `02design/04-P0任务清单与状态.md`。
+
+## 文档地图
+
+| 文档 | 用途 |
+|---|---|
+| `01plan/00-南小宁-经办门户-vs-dsh-能力对照.md` | 原型 vs dsh 官方/社区能力，哪些复用、哪些自研 |
+| `01plan/01-P0模块工作内容与开发计划.md` | 10 个 P0 模块的工作内容、人日、排期、验收 |
+| `02design/01-P0插件支撑设计.md` | 每个 P0 模块由哪些插件支撑，官方复用/自研矩阵 |
+| `02design/02-插件接口契约.md` | 12 个自研插件 + profile/bundle 的接口、权限、错误码、槽位 |
+| `02design/03-H1-spike报告.md` | 6 项接缝验证结论与证据 |
+| `02design/04-P0任务清单与状态.md` | **实时任务清单与进度；续接先读这份** |
+| `02design/05-子代理并行执行规划.md` | 后端/前端波次的子代理分派、brief、同步点与停止条件 |
+
+## 下一步（T0 工程前置）
+
+1. ~~**T0-1** 建共享契约包~~ ✅ `packages/experimental/nanxiaoning-portal-contract`（`@nanxiaoning/dsh-portal-contract`）。
+2. ~~**T0-2** 建空 Host+Client 插件脚手架~~ ✅ Host `nanxiaoning-portal-scaffold` + Client `nanxiaoning-client-ui-portal-scaffold`，Typert 产物已生成。
+3. ~~**T0-3** CI 门禁：lint、类型检查、单测、构建、依赖扫描；并补企业包浏览器 bundle 允许列表。~~ ✅ `scripts/check-nanxiaoning.ts` 6/6 + `.github/workflows/ci-nanxiaoning.yml`。
+4. ~~**T0-4** 企业 profile/bundle 骨架：`dsh-base` + `dsh-web-app` + `dsh-bundle-portal`。~~ ✅ `packages/experimental/nanxiaoning-bundle-portal` + `scripts/init-nanxiaoning-profile.ts`。
+5. **T0-5** `dsh --profile nanxiaoning web` 启动冒烟，确认官方能力不回退。
+
+验收标准见 `02design/04-P0任务清单与状态.md` §3。
+
+## 新会话续接提示（直接复制）
+
+```text
+继续南小宁门户 P0：先读 nanxiaoning-portal/README.md 和 02design/04-P0任务清单与状态.md
+确认 T0-1~T0-4 已完成，先做 checkpoint commit 再跑 T0-5 启动冒烟，
+然后按 02design/05-子代理并行执行规划.md 用子代理并行推进后端
+A3（优先产出 A3-2）、B1、C1、C4，各代理只改自己的包目录并返回测试证据，
+最后汇总并更新 04 任务清单。
+约束：dsh 钉 0.2.3-alpha.3；不 fork 内核；P0 用方法级 token；
+技能页只读；页面用 main + sidebar.panellist。
+```
+
+## 常用命令
+
+```bash
+# H1 spike 回归
+pnpm vitest run packages/experimental/nanxiaoning-h1/tests/h1.host.spec.ts
+
+# 企业门禁（6 项：约束/类型/Typert/单测/lint/依赖）
+node --import tsx scripts/check-nanxiaoning.ts
+
+# 初始化/修复企业 profile（T0-4）
+node --import tsx scripts/init-nanxiaoning-profile.ts
+
+# 启动（T0-5）
+pnpm dsh --profile nanxiaoning web
+```
+
+## 已锁定决策（避免返工）
+
+| 决策 | 结论 |
+|---|---|
+| 鉴权 | P0 方法级 token + 每方法 `assert`；Peer + `remoteAccess` 列 P1 |
+| 技能 | 官方无管理页、无 per-skill API；P0 只读目录 |
+| 页面 | `main` keyed + `sidebar.panellist`，不覆盖官方 layout |
+| 任务卡 | 四类 `portal_*` ActionCard，Host/Client 同名常量对齐 |
+| MCP | 包装 `ctx.mcpManager`，治理层集中持有 disposer |
+
+## 状态维护
+
+- 只有可复现证据（测试输出、构建日志、演示记录）才能把任务改为 ✅。
+- 每次会话结束前更新 `02design/04-P0任务清单与状态.md` 的「状态流水」。
+- 当前改动尚未提交 git；跨会话只依赖本地文件。若需换机器或多人接手，先提交分支。

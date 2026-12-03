@@ -1,0 +1,75 @@
+# The Nan Xiaoning enterprise portal bundle patch: the third layer over
+# dsh-base and dsh-web-app.
+#
+# Application order is fixed by the profile's `dsh.profile.bundles` list:
+# dsh-base → dsh-web-app → this bundle → the profile's own cordis.patch.yml.
+# A patch replaces the targeted row's whole `config`, so every override below
+# restates the keys it owns.
+#
+# Only rows whose packages exist in this workspace are inserted. An inserted
+# row whose package cannot be resolved does not fail the boot, but the Loader
+# skips it and the startup audit reports it; keeping future rows commented out
+# avoids that noise until their packages land.
+
+# ── enterprise storage domains ──────────────────────────────────────────────
+# The base mounts `storage-domain` with `backend: json`; this restates it and
+# adds the enterprise domain routes. A domain name is read only when a plugin
+# opens it, so routes for a package that is not installed yet are inert. Use a
+# profile patch to drop or repoint one route without touching this layer.
+- id: storage-domain
+  config:
+    backend: json
+    routes:
+      enterprise-auth: json
+      agent-registry: json
+      tool-catalog: json
+      mcp-governance: json
+      personal-store: json
+
+# ── installed enterprise plugins (current P0 scaffolds) ─────────────────────
+# Each row has a stable id, so the profile layer can disable it alone:
+#   - id: portal-scaffold
+#     disabled: true
+- insert:
+    # Host half: Typert Remote service `portalScaffold`.
+    - id: portal-scaffold
+      name: '@nanxiaoning/dsh-portal-scaffold'
+
+    # Client half: registers no slots yet; proves the browser roster entry.
+    - id: client-portal-scaffold
+      name: '@nanxiaoning/dsh-client-ui-portal-scaffold'
+
+# ── future portal plugins (packages not created yet; keep commented) ────────
+# When a package lands, move its row into the insert list above (or a new
+# insert list) and add the package to this bundle's `dependencies` so profile
+# policy can bind the row to this bundle. Ids follow the interface contract
+# §11.2; configuration goes in the inserted row's `config` key.
+#
+# - id: enterprise-auth
+#   name: '@nanxiaoning/dsh-enterprise-auth'
+# - id: client-enterprise-auth
+#   name: '@nanxiaoning/dsh-client-ui-enterprise-auth'
+# - id: portal-shell
+#   name: '@nanxiaoning/dsh-client-ui-portal-shell'
+# - id: personal-workspace
+#   name: '@nanxiaoning/dsh-client-ui-personal-workspace'
+# - id: portal-task-cards
+#   name: '@nanxiaoning/dsh-portal-task-cards'
+# - id: client-assistant
+#   name: '@nanxiaoning/dsh-client-ui-assistant'
+# - id: agent-registry
+#   name: '@nanxiaoning/dsh-agent-registry'
+# - id: client-agent-directory
+#   name: '@nanxiaoning/dsh-client-ui-agent-directory'
+# - id: tool-catalog
+#   name: '@nanxiaoning/dsh-tool-catalog'
+# - id: mcp-governance
+#   name: '@nanxiaoning/dsh-mcp-governance'
+# - id: client-mcp-admin
+#   name: '@nanxiaoning/dsh-client-ui-mcp-admin'
+# - id: client-enterprise-admin
+#   name: '@nanxiaoning/dsh-client-ui-enterprise-admin'
+#
+# Optional in P0, inserted only when its package exists:
+# - id: personal-store
+#   name: '@nanxiaoning/dsh-personal-store'

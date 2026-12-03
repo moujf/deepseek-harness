@@ -1,0 +1,28 @@
+{
+  "name": "@nanxiaoning/dsh-portal-contract",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared pure types and constants for the Nan Xiaoning P0 portal (Host and Client)",
+  "type": "module",
+  "main": "lib/types/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/types/index.js"
+    },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/types/**/*.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "src"
+  ],
+  "license": "UNLICENSED"
+}

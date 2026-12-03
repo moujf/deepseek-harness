@@ -1,0 +1,54 @@
+# Nan Xiaoning portal enterprise gate.
+#
+# Runs the enterprise-only quality gate for the private
+# `packages/experimental/nanxiaoning-*` packages: workspace constraints (scoped
+# to those packages), type checking, Typert artifact presence, unit tests, lint,
+# and an offline dependency scan. It lives outside ci.yml so an enterprise
+# failure reports its own status check.
+#
+# REQUIRED BRANCH-PROTECTION SETUP (manual, one-time):
+#   1. Open the repository's Settings > Branches > branch protection rule for
+#      the protected branch (normally `master`).
+#   2. Under "Require status checks to pass before merging", add the status
+#      check named "nanxiaoning / enterprise gate" (the job `name` below).
+#   3. Mark it required. The workflow only reports until this is configured, so
+#      it does not block a merge on its own.
+#
+# The lockfile must already contain the importers for the three
+# `nanxiaoning-*` workspaces; `pnpm install --frozen-lockfile` fails otherwise.
+name: Nan Xiaoning portal gate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  enterprise-gate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    name: nanxiaoning / enterprise gate
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v5.0.0
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: '^24.22.3'
+
+      - name: Install (immutable)
+        run: pnpm install --frozen-lockfile
+
+      - name: Run enterprise gate
+        run: pnpm run check:nanxiaoning

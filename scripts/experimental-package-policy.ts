@@ -126,7 +126,14 @@ export function experimentalPackageRecordNamespace(name: string): string | undef
 }
 
 /** Experimental packages excluded from public releases and npm baselines. */
-export const PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES: readonly string[] = []
+export const PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES: readonly string[] = [
+  // The Nan Xiaoning enterprise portal overlay: private @nanxiaoning packages that
+  // consume official capabilities through the bundle layer and are never published.
+  'packages/experimental/nanxiaoning-bundle-portal',
+  'packages/experimental/nanxiaoning-client-ui-portal-scaffold',
+  'packages/experimental/nanxiaoning-portal-contract',
+  'packages/experimental/nanxiaoning-portal-scaffold',
+]
 
 /**
  * Whether an experimental package publishes under the default-public policy.

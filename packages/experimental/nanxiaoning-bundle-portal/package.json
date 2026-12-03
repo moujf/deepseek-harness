@@ -1,0 +1,17 @@
+{
+  "name": "@nanxiaoning/dsh-bundle-portal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nan Xiaoning enterprise portal overlay: the third profile bundle layer over dsh-base and dsh-web-app",
+  "type": "module",
+  "license": "UNLICENSED",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "@nanxiaoning/dsh-client-ui-portal-scaffold": "workspace:*",
+    "@nanxiaoning/dsh-portal-scaffold": "workspace:*"
+  }
+}

@@ -4826,6 +4826,39 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-subagent-spawn-in-process -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-subagent-trae -->
+<a id="deepseek-aidsh-subagent-trae"></a>
+
+## `@deepseek-ai/dsh-subagent-trae`
+
+- `inject`: `subagents`
+- `source`: [`packages/subagent/subagent-trae/src/index.ts:27`](../packages/subagent/subagent-trae/src/index.ts)
+
+```ts config-catalog
+/** Deployment-owned application, bridge, and timing settings. */
+export interface Config {
+  /** Provider name on `ctx.subagents` (default `trae`). */
+  providerName?: string
+  /** Full path of the Trae desktop executable; omitted to auto-discover. */
+  traeExecutable?: string
+  /**
+   * Trae data folder name under the user home directory holding the
+   * extensions and bridge directories (`.trae-cn` for Trae CN, `.trae` for
+   * international Trae).
+   */
+  traeDataFolder?: string
+  /** Whether a missing or outdated bridge is installed automatically. */
+  autoInstallBridge?: boolean
+  /** Total wall bound of one dispatched run in milliseconds. */
+  runTimeoutMs?: number
+  /** Wait budget for Trae to start serving the bridge after a launch. */
+  launchTimeoutMs?: number
+  /** Explicit environment entries layered onto the launched Trae application. */
+  env?: Record<string, string>
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-subagent-trae -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-system-prompt -->
 <a id="deepseek-aidsh-system-prompt"></a>
 
