@@ -47,6 +47,15 @@
       config:
         productName: 南小宁
         defaultPage: assistant
+    - id: personal-workspace
+      name: '@nanxiaoning/dsh-client-ui-personal-workspace'
+
+    # Assistant (F4): Host task-card kinds plus the conversation entry, status
+    # bar and card bodies. The conversation panel itself stays official.
+    - id: portal-task-cards
+      name: '@nanxiaoning/dsh-portal-task-cards'
+    - id: client-assistant
+      name: '@nanxiaoning/dsh-client-ui-assistant'
 
     # P0 business Host plugins (A3/B1/C1/C4 implemented).
     - id: enterprise-auth
@@ -66,12 +75,6 @@
 # policy can bind the row to this bundle. Ids follow the interface contract
 # §11.2; configuration goes in the inserted row's `config` key.
 #
-# - id: personal-workspace
-#   name: '@nanxiaoning/dsh-client-ui-personal-workspace'
-# - id: portal-task-cards
-#   name: '@nanxiaoning/dsh-portal-task-cards'
-# - id: client-assistant
-#   name: '@nanxiaoning/dsh-client-ui-assistant'
 # - id: client-agent-directory
 #   name: '@nanxiaoning/dsh-client-ui-agent-directory'
 # - id: client-mcp-admin

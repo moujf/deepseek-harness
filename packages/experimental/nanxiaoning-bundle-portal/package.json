@@ -31,9 +31,12 @@
   },
   "dependencies": {
     "@nanxiaoning/dsh-client-ui-enterprise-auth": "workspace:*",
+    "@nanxiaoning/dsh-client-ui-assistant": "workspace:*",
+    "@nanxiaoning/dsh-client-ui-personal-workspace": "workspace:*",
     "@nanxiaoning/dsh-client-ui-portal-scaffold": "workspace:*",
     "@nanxiaoning/dsh-client-ui-portal-shell": "workspace:*",
     "@nanxiaoning/dsh-portal-scaffold": "workspace:*",
+    "@nanxiaoning/dsh-portal-task-cards": "workspace:*",
     "@nanxiaoning/dsh-agent-registry": "workspace:*",
     "@nanxiaoning/dsh-enterprise-auth": "workspace:*",
     "@nanxiaoning/dsh-mcp-governance": "workspace:*",

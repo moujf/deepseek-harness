@@ -83,6 +83,24 @@ const CLIENT_PORTAL_SHELL: EnterprisePackage = {
   testConfig: 'packages/experimental/nanxiaoning-client-ui-portal-shell/vitest.config.ts',
 }
 
+const CLIENT_PERSONAL_WORKSPACE: EnterprisePackage = {
+  dir: 'packages/experimental/nanxiaoning-client-ui-personal-workspace',
+  name: '@nanxiaoning/dsh-client-ui-personal-workspace',
+  testConfig: 'packages/experimental/nanxiaoning-client-ui-personal-workspace/vitest.config.ts',
+}
+
+const PORTAL_TASK_CARDS: EnterprisePackage = {
+  dir: 'packages/experimental/nanxiaoning-portal-task-cards',
+  name: '@nanxiaoning/dsh-portal-task-cards',
+  testConfig: 'packages/experimental/nanxiaoning-portal-task-cards/vitest.config.ts',
+}
+
+const CLIENT_ASSISTANT: EnterprisePackage = {
+  dir: 'packages/experimental/nanxiaoning-client-ui-assistant',
+  name: '@nanxiaoning/dsh-client-ui-assistant',
+  testConfig: 'packages/experimental/nanxiaoning-client-ui-assistant/vitest.config.ts',
+}
+
 const PACKAGES: readonly EnterprisePackage[] = [
   CONTRACT,
   ENTERPRISE_AUTH,
@@ -93,6 +111,9 @@ const PACKAGES: readonly EnterprisePackage[] = [
   CLIENT_SCAFFOLD,
   CLIENT_ENTERPRISE_AUTH,
   CLIENT_PORTAL_SHELL,
+  CLIENT_PERSONAL_WORKSPACE,
+  PORTAL_TASK_CARDS,
+  CLIENT_ASSISTANT,
 ]
 
 /** Dependency sections read by the offline dependency scan. */

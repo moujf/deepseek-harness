@@ -155,7 +155,9 @@ function registerMenu(host: PortalShellHost, nav: PortalNavController, page: Por
   }
   return host.slots.register({
     name: 'sidebar.panellist',
-    id: page.id,
+    // The official sidebar selects the row's id as the `main` panel key, so a
+    // page that reuses an existing panel must register under that panel id.
+    id: page.panelId ?? page.id,
     order: page.order,
     locale: page.locale,
     label: () => translate(page.labelKey),
@@ -181,6 +183,11 @@ export function bindPortalShell(
     inject: () => ({ productName: options.productName() }),
   }, BrandName)
 
+  const signature = (): string => nav.pages()
+    .map(page => `${page.id}:${page.order}:${page.component === undefined ? 'panel' : 'main'}`)
+    .join('|')
+  let lastSignature = ''
+
   const rebuild = (): void => {
     while (pageDisposers.length > 0) pageDisposers.pop()?.()
     const principal = host.auth.principal()
@@ -203,13 +210,22 @@ export function bindPortalShell(
       pageDisposers.push(registerMenu(host, nav, page))
       if (page.component !== undefined) pageDisposers.push(registerMain(host, nav, page, options))
     }
+    lastSignature = signature()
   }
 
   rebuild()
 
+  // Pages may register after the initial bind (and no permission change may
+  // follow), so follow the ledger itself and rebuild only when its visible set
+  // or order actually changes; plain navigation notifications are ignored.
+  const unsubscribe = nav.subscribe(() => {
+    if (signature() !== lastSignature) rebuild()
+  })
+
   return {
     rebuild,
     dispose() {
+      unsubscribe()
       while (pageDisposers.length > 0) pageDisposers.pop()?.()
       disposeBrand()
     },

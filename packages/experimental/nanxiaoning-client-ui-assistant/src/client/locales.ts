@@ -1,0 +1,108 @@
+/**
+ * Copy for the assistant page, status bar, task pane and card bodies
+ * (`portal.assistant` namespace).
+ *
+ * @module @nanxiaoning/dsh-client-ui-assistant/client
+ */
+
+/** Locale namespace of every surface this package registers. */
+export const PORTAL_ASSISTANT_NAMESPACE = 'portal.assistant'
+
+/** Chinese dictionary; the source of the key union. */
+export const zh = {
+  nav: '智能助手',
+  'status.aria': '任务状态',
+  'status.label': '任务',
+  'status.pending': '待确认',
+  'status.done': '已完成',
+  'status.failed': '失败',
+  'task.tab': '任务详情',
+  'task.title': '当前任务',
+  'task.empty': '当前会话暂无任务',
+  'task.planHeading': '任务计划',
+  'task.receiptHeading': '任务回执',
+  'task.stepsHeading': '步骤',
+  'task.environment': '执行环境',
+  'task.completedAt': '完成时间',
+  'task.taskId': '任务 ID',
+  'task.result': '结果',
+  'task.resultSucceeded': '成功',
+  'task.resultFailed': '失败',
+  'task.stepPending': '待执行',
+  'task.stepRunning': '执行中',
+  'task.stepDone': '已完成',
+  'task.stepFailed': '失败',
+  'card.dismiss': '暂不需要',
+  'card.working': '处理中…',
+  'card.approve': '确认执行',
+  'card.cancel': '取消',
+  'card.accept': '接受成果',
+  'card.reject': '退回',
+  'card.export': '确认导出',
+  'card.artifacts': '成果',
+  'card.targets': '导出目标',
+  'card.targetEdge': '边缘端',
+  'card.targetCloud': '云端',
+  'card.metrics': '指标',
+  'card.phaseApproved': '已确认执行',
+  'card.phaseCancelled': '已取消',
+  'card.phaseAccepted': '已接受成果',
+  'card.phaseRejected': '已退回',
+  'card.phaseExported': '已记录导出',
+  'card.phaseDismissed': '已忽略',
+  'card.phaseSucceeded': '已完成',
+  'card.phaseFailed': '失败',
+  'card.errorTransport': '暂时无法确认结果，请重试',
+  'card.errorUnavailable': '操作暂时不可用',
+} as const
+
+/** Every key defined by the namespace's dictionary. */
+export type AssistantLocaleKey = keyof typeof zh
+
+/** English dictionary, complete against the Chinese key union. */
+export const en: Record<AssistantLocaleKey, string> = {
+  nav: 'Assistant',
+  'status.aria': 'Task status',
+  'status.label': 'Tasks',
+  'status.pending': 'To confirm',
+  'status.done': 'Done',
+  'status.failed': 'Failed',
+  'task.tab': 'Task details',
+  'task.title': 'Current task',
+  'task.empty': 'No tasks in this session yet',
+  'task.planHeading': 'Task plan',
+  'task.receiptHeading': 'Task receipt',
+  'task.stepsHeading': 'Steps',
+  'task.environment': 'Environment',
+  'task.completedAt': 'Completed at',
+  'task.taskId': 'Task ID',
+  'task.result': 'Result',
+  'task.resultSucceeded': 'Succeeded',
+  'task.resultFailed': 'Failed',
+  'task.stepPending': 'Pending',
+  'task.stepRunning': 'Running',
+  'task.stepDone': 'Done',
+  'task.stepFailed': 'Failed',
+  'card.dismiss': 'Not now',
+  'card.working': 'Working…',
+  'card.approve': 'Approve plan',
+  'card.cancel': 'Cancel',
+  'card.accept': 'Accept result',
+  'card.reject': 'Reject',
+  'card.export': 'Confirm export',
+  'card.artifacts': 'Artifacts',
+  'card.targets': 'Export targets',
+  'card.targetEdge': 'Edge',
+  'card.targetCloud': 'Cloud',
+  'card.metrics': 'Metrics',
+  'card.phaseApproved': 'Plan approved',
+  'card.phaseCancelled': 'Cancelled',
+  'card.phaseAccepted': 'Result accepted',
+  'card.phaseRejected': 'Result rejected',
+  'card.phaseExported': 'Export recorded',
+  'card.phaseDismissed': 'Dismissed',
+  'card.phaseSucceeded': 'Succeeded',
+  'card.phaseFailed': 'Failed',
+  'card.errorTransport': 'Could not confirm the result. Please retry.',
+  'card.errorUnavailable': 'This action is unavailable right now',
+}

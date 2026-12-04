@@ -190,6 +190,8 @@
     { "path": "./packages/experimental/nanxiaoning-portal-contract" },
     { "path": "./packages/experimental/nanxiaoning-client-ui-portal-scaffold" },
     { "path": "./packages/experimental/nanxiaoning-client-ui-enterprise-auth" },
-    { "path": "./packages/experimental/nanxiaoning-client-ui-portal-shell" }
+    { "path": "./packages/experimental/nanxiaoning-client-ui-portal-shell" },
+    { "path": "./packages/experimental/nanxiaoning-client-ui-personal-workspace" },
+    { "path": "./packages/experimental/nanxiaoning-client-ui-assistant" }
   ]
 }

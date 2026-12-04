@@ -129,16 +129,19 @@ export function experimentalPackageRecordNamespace(name: string): string | undef
 export const PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES: readonly string[] = [
   // The Nan Xiaoning enterprise portal overlay: private @nanxiaoning packages that
   // consume official capabilities through the bundle layer and are never published.
-  'packages/experimental/nanxiaoning-bundle-portal',
   'packages/experimental/nanxiaoning-agent-registry',
+  'packages/experimental/nanxiaoning-bundle-portal',
+  'packages/experimental/nanxiaoning-client-ui-assistant',
   'packages/experimental/nanxiaoning-client-ui-enterprise-auth',
+  'packages/experimental/nanxiaoning-client-ui-personal-workspace',
   'packages/experimental/nanxiaoning-client-ui-portal-scaffold',
   'packages/experimental/nanxiaoning-client-ui-portal-shell',
   'packages/experimental/nanxiaoning-enterprise-auth',
   'packages/experimental/nanxiaoning-mcp-governance',
-  'packages/experimental/nanxiaoning-tool-catalog',
   'packages/experimental/nanxiaoning-portal-contract',
   'packages/experimental/nanxiaoning-portal-scaffold',
+  'packages/experimental/nanxiaoning-portal-task-cards',
+  'packages/experimental/nanxiaoning-tool-catalog',
 ]
 
 /**

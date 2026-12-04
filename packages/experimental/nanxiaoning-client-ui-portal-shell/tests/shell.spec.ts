@@ -79,7 +79,7 @@ describe('bindPortalShell', () => {
     }
 
     const menus = ledger.registrations.filter(record => record.options.name ==='sidebar.panellist')
-    expect(menus.map(record => record.options.id)).toEqual(['assistant', 'personal'])
+    expect(menus.map(record => record.options.id)).toEqual(['conversation', 'personal'])
     const personalMenu = menus.find(record => record.options.id === 'personal')
     expect(option(personalMenu?.options ?? {}, 'order')).toBe(10)
     expect(option(personalMenu?.options ?? {}, 'locale')).toBe('portal.personal')
@@ -104,6 +104,23 @@ describe('bindPortalShell', () => {
 
     expect(ledger.registrations.filter(record => record.options.name ==='main')).toEqual([])
     expect(ledger.registrations.filter(record => record.options.name ==='sidebar.panellist')).toHaveLength(1)
+  })
+
+  it('registers pages that arrive after the initial bind', () => {
+    const { host, ledger } = createHost(['personal.use'])
+    const nav = createPortalNav({ layout: host.layout, auth: host.auth })
+    const binding = bindPortalShell(host, nav, { productName: () => '南小宁', navigate: () => {} })
+    expect(ledger.registrations.filter(record => record.options.name === 'sidebar.panellist')).toHaveLength(0)
+
+    // No permission change follows: the page itself must wake the binding.
+    nav.register(page({ id: 'personal', path: '/personal', order: 10, component: DummyPage }))
+
+    const menus = ledger.registrations.filter(record => record.options.name === 'sidebar.panellist')
+    expect(menus.map(record => record.options.id)).toEqual(['personal'])
+    expect(ledger.registrations.filter(record => record.options.name === 'main')).toHaveLength(1)
+
+    binding.dispose()
+    expect(ledger.registrations).toEqual([])
   })
 
   it('rebuilds registrations after a permission change', () => {

@@ -13195,9 +13195,15 @@ importers:
       '@nanxiaoning/dsh-agent-registry':
         specifier: workspace:*
         version: link:../nanxiaoning-agent-registry
+      '@nanxiaoning/dsh-client-ui-assistant':
+        specifier: workspace:*
+        version: link:../nanxiaoning-client-ui-assistant
       '@nanxiaoning/dsh-client-ui-enterprise-auth':
         specifier: workspace:*
         version: link:../nanxiaoning-client-ui-enterprise-auth
+      '@nanxiaoning/dsh-client-ui-personal-workspace':
+        specifier: workspace:*
+        version: link:../nanxiaoning-client-ui-personal-workspace
       '@nanxiaoning/dsh-client-ui-portal-scaffold':
         specifier: workspace:*
         version: link:../nanxiaoning-client-ui-portal-scaffold
@@ -13213,9 +13219,54 @@ importers:
       '@nanxiaoning/dsh-portal-scaffold':
         specifier: workspace:*
         version: link:../nanxiaoning-portal-scaffold
+      '@nanxiaoning/dsh-portal-task-cards':
+        specifier: workspace:*
+        version: link:../nanxiaoning-portal-task-cards
       '@nanxiaoning/dsh-tool-catalog':
         specifier: workspace:*
         version: link:../nanxiaoning-tool-catalog
+
+  packages/experimental/nanxiaoning-client-ui-assistant:
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-api-remotes':
+        specifier: workspace:*
+        version: link:../../api/remotes
+      '@deepseek-ai/dsh-client-locale':
+        specifier: workspace:*
+        version: link:../../client/locale
+      '@deepseek-ai/dsh-client-ui-action-cards':
+        specifier: workspace:*
+        version: link:../../client/ui-action-cards
+      '@deepseek-ai/dsh-client-ui-conversation':
+        specifier: workspace:*
+        version: link:../../client/ui-conversation
+      '@deepseek-ai/dsh-client-ui-session':
+        specifier: workspace:*
+        version: link:../../client/ui-session
+      '@deepseek-ai/dsh-client-ui-sidebar-right':
+        specifier: workspace:*
+        version: link:../../client/ui-sidebar-right
+      '@deepseek-ai/dsh-client-ui-slots':
+        specifier: workspace:*
+        version: link:../../client/ui-slots
+      '@nanxiaoning/dsh-client-ui-portal-shell':
+        specifier: workspace:*
+        version: link:../nanxiaoning-client-ui-portal-shell
+      '@nanxiaoning/dsh-portal-contract':
+        specifier: workspace:~
+        version: link:../nanxiaoning-portal-contract
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.2))(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
 
   packages/experimental/nanxiaoning-client-ui-enterprise-auth:
     devDependencies:
@@ -13240,6 +13291,48 @@ importers:
       '@nanxiaoning/dsh-portal-contract':
         specifier: workspace:~
         version: link:../nanxiaoning-portal-contract
+
+  packages/experimental/nanxiaoning-client-ui-personal-workspace:
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-api-remotes':
+        specifier: workspace:*
+        version: link:../../api/remotes
+      '@deepseek-ai/dsh-api-session-controller':
+        specifier: workspace:*
+        version: link:../../api/session-controller
+      '@deepseek-ai/dsh-api-workspace-files':
+        specifier: workspace:*
+        version: link:../../api/workspace-files
+      '@deepseek-ai/dsh-client-locale':
+        specifier: workspace:*
+        version: link:../../client/locale
+      '@deepseek-ai/dsh-client-ui-session':
+        specifier: workspace:*
+        version: link:../../client/ui-session
+      '@deepseek-ai/dsh-client-ui-slots':
+        specifier: workspace:*
+        version: link:../../client/ui-slots
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@nanxiaoning/dsh-client-ui-portal-shell':
+        specifier: workspace:*
+        version: link:../nanxiaoning-client-ui-portal-shell
+      '@nanxiaoning/dsh-portal-contract':
+        specifier: workspace:~
+        version: link:../nanxiaoning-portal-contract
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.2))(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
 
   packages/experimental/nanxiaoning-client-ui-portal-scaffold:
     devDependencies:
@@ -13369,6 +13462,16 @@ importers:
       '@nanxiaoning/dsh-portal-contract':
         specifier: workspace:*
         version: link:../nanxiaoning-portal-contract
+
+  packages/experimental/nanxiaoning-portal-task-cards:
+    dependencies:
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
 
   packages/experimental/nanxiaoning-tool-catalog:
     devDependencies:
