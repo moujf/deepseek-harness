@@ -11,6 +11,10 @@
       "types": "./lib/types/index.d.ts",
       "default": "./lib/types/index.js"
     },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
     "./typert": {
       "types": "./lib/typert.host.d.ts",
       "default": "./lib/typert.host.js"
@@ -35,13 +39,20 @@
     "src"
   ],
   "license": "UNLICENSED",
+  "dependencies": {
+    "@deepseek-ai/schemastery": "workspace:~",
+    "@nanxiaoning/dsh-portal-contract": "workspace:*",
+    "zod": "4.6.6"
+  },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-typert-protocol": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-storage": "workspace:*",
     "@deepseek-ai/dsh-storage-domain": "workspace:*",
+    "@deepseek-ai/dsh-storage-json": "workspace:*",
     "@deepseek-ai/dsh-typert-protocol": "workspace:*",
     "@nanxiaoning/dsh-portal-contract": "workspace:*"
   }

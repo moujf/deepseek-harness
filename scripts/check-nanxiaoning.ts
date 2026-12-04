@@ -84,11 +84,25 @@ const PACKAGES: readonly EnterprisePackage[] = [
 /** Dependency sections read by the offline dependency scan. */
 const DEPENDENCY_SECTIONS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'] as const
 
-/** Artifacts the Host scaffold must publish before consumers can import it. */
-const SCAFFOLD_ARTIFACTS = ['lib/typert.host.js', 'lib/typert.remote-client.js'] as const
+/** Artifacts every Typert Remote package must publish before consumers can import it. */
+const TYPERT_ARTIFACTS = ['lib/typert.host.js', 'lib/typert.remote-client.js'] as const
 
-/** Endpoint every generated Typert projection of the scaffold must expose. */
-const SCAFFOLD_ENDPOINT = 'portalScaffold/ping'
+/** One Typert contributor and an endpoint its generated projections must expose. */
+interface TypertContributor {
+  /** Enterprise package carrying the Remote service. */
+  readonly pkg: EnterprisePackage
+  /** `namespace/method` the generated projection must name. */
+  readonly endpoint: string
+}
+
+/** Every enterprise package whose Remote service must publish projections. */
+const TYPERT_CONTRIBUTORS: readonly TypertContributor[] = [
+  { pkg: HOST_SCAFFOLD, endpoint: 'portalScaffold/ping' },
+  { pkg: ENTERPRISE_AUTH, endpoint: 'enterpriseAuth/login' },
+  { pkg: AGENT_REGISTRY, endpoint: 'agentRegistry/create' },
+  { pkg: TOOL_CATALOG, endpoint: 'toolCatalog/create' },
+  { pkg: MCP_GOVERNANCE, endpoint: 'mcpGovernance/create' },
+]
 
 /** Outcome of one gate check. */
 interface CheckResult {
@@ -233,19 +247,22 @@ function checkTypecheck(): CheckResult {
   )
 }
 
-/** Verify the Host scaffold's generated Typert artifacts, generating them if absent. */
+/** Verify every contributor's generated Typert artifacts, generating them if absent. */
 function checkTypertArtifacts(): CheckResult {
   const check = 'typert-artifacts'
-  const missing = (): string[] => SCAFFOLD_ARTIFACTS.filter((file) => {
-    const path = resolve(root, HOST_SCAFFOLD.dir, file)
-    return !existsSync(path) || statSync(path).size === 0
-  })
+  const missing = (): string[] => TYPERT_CONTRIBUTORS.flatMap(({ pkg }) => TYPERT_ARTIFACTS
+    .map(file => resolve(root, pkg.dir, file))
+    .filter(path => !existsSync(path) || statSync(path).size === 0))
+    .map(path => path.slice(root.length + 1))
 
   let absent = missing()
   if (absent.length > 0) {
     try {
       const generator = new WorkspaceTypertGenerator(root, { checkDiagnostics: false, rejectBuildOutputs: true })
-      const artifacts = generator.generate([HOST_SCAFFOLD.name], ['host'])
+      const artifacts = generator.generate(
+        TYPERT_CONTRIBUTORS.map(({ pkg }) => pkg.name),
+        ['host'],
+      )
       if (artifacts.length === 0) {
         return { check, ok: false, detail: `${absent.join(', ')} missing and Typert produced no artifact`, output: '' }
       }
@@ -259,19 +276,27 @@ function checkTypertArtifacts(): CheckResult {
   if (absent.length > 0) {
     return { check, ok: false, detail: `${absent.join(', ')} still missing after generation`, output: '' }
   }
-  const empty = SCAFFOLD_ARTIFACTS.filter((file) => {
-    const source = readFileSync(resolve(root, HOST_SCAFFOLD.dir, file), 'utf8')
-    return !source.includes(SCAFFOLD_ENDPOINT)
-  })
+  const empty: string[] = []
+  for (const { pkg, endpoint } of TYPERT_CONTRIBUTORS) {
+    for (const file of TYPERT_ARTIFACTS) {
+      const source = readFileSync(resolve(root, pkg.dir, file), 'utf8')
+      if (!source.includes(endpoint)) empty.push(`${pkg.dir}/${file} (${endpoint})`)
+    }
+  }
   if (empty.length > 0) {
     return {
       check,
       ok: false,
-      detail: `${empty.join(', ')} do not expose ${SCAFFOLD_ENDPOINT}; regenerate the Typert artifacts`,
+      detail: `${empty.join(', ')} do not expose their Remote endpoint; regenerate the Typert artifacts`,
       output: '',
     }
   }
-  return { check, ok: true, detail: `${SCAFFOLD_ARTIFACTS.join(' and ')} expose ${SCAFFOLD_ENDPOINT}`, output: '' }
+  return {
+    check,
+    ok: true,
+    detail: `${String(TYPERT_CONTRIBUTORS.length)} package(s) expose ${TYPERT_ARTIFACTS.join(' and ')}`,
+    output: '',
+  }
 }
 
 /** Run each package's own Vitest configuration. */

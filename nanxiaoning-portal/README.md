@@ -8,11 +8,11 @@
 |---|---|
 | 设计与可行性验证 | ✅ 完成 |
 | H1 spike | ✅ 6 项有结论，4/4 测试通过 |
-| 工程脚手架（T0） | 🟡 T0-1~T0-4 完成，T0-5 待启动 |
-| 业务插件实现 | ⬜ 未开始 |
+| 工程脚手架（T0） | ✅ T0-1~T0-5 全部完成（启动冒烟通过） |
+| 业务插件实现 | 🟡 A3/B1/C1/C4 的 Host 层完成（41 项测试），Client/UI 层未开始 |
 | 联调验收 | ⬜ 未开始 |
 
-进度口径：64 个任务，完成 12，未开始 52。明细见 `02design/04-P0任务清单与状态.md`。
+进度口径：64 个任务，完成 29，未开始 35。明细见 `02design/04-P0任务清单与状态.md`。
 
 ## 文档地图
 
@@ -26,24 +26,32 @@
 | `02design/04-P0任务清单与状态.md` | **实时任务清单与进度；续接先读这份** |
 | `02design/05-子代理并行执行规划.md` | 后端/前端波次的子代理分派、brief、同步点与停止条件 |
 
-## 下一步（T0 工程前置）
+## 下一步（业务实现）
+
+1. **A3-5 ~ A3-6**：Client `portalAuth`、登录门、sessionStorage、401/403 映射。
+2. **F1-1 ~ F1-2**：门户壳、页面注册、深链与 403/404。
+3. **B2-1/B2-2、C4-4**：智能体目录与 MCP 管理 UI。
+4. 其余模块按 `04` 的依赖顺序推进。
+
+## T0 工程前置（已完成）
 
 1. ~~**T0-1** 建共享契约包~~ ✅ `packages/experimental/nanxiaoning-portal-contract`（`@nanxiaoning/dsh-portal-contract`）。
 2. ~~**T0-2** 建空 Host+Client 插件脚手架~~ ✅ Host `nanxiaoning-portal-scaffold` + Client `nanxiaoning-client-ui-portal-scaffold`，Typert 产物已生成。
 3. ~~**T0-3** CI 门禁：lint、类型检查、单测、构建、依赖扫描；并补企业包浏览器 bundle 允许列表。~~ ✅ `scripts/check-nanxiaoning.ts` 6/6 + `.github/workflows/ci-nanxiaoning.yml`。
 4. ~~**T0-4** 企业 profile/bundle 骨架：`dsh-base` + `dsh-web-app` + `dsh-bundle-portal`。~~ ✅ `packages/experimental/nanxiaoning-bundle-portal` + `scripts/init-nanxiaoning-profile.ts`。
-5. **T0-5** `dsh --profile nanxiaoning web` 启动冒烟，确认官方能力不回退。
+5. ~~**T0-5** `dsh --profile nanxiaoning web` 启动冒烟~~ ✅ 3199/3200 端口启动成功，官方 195 插件与企业 2 插件均 active，禁用 `portal-scaffold` 后其余可用；期间修复 bundle-portal 无 src、client 脚手架缺 tsdown 配置、bundle 输入隔离误拒企业源码三处问题。
 
 验收标准见 `02design/04-P0任务清单与状态.md` §3。
 
 ## 新会话续接提示（直接复制）
 
 ```text
-继续南小宁门户 P0：先读 nanxiaoning-portal/README.md 和 02design/04-P0任务清单与状态.md
-确认 T0-1~T0-4 已完成，先做 checkpoint commit 再跑 T0-5 启动冒烟，
-然后按 02design/05-子代理并行执行规划.md 用子代理并行推进后端
-A3（优先产出 A3-2）、B1、C1、C4，各代理只改自己的包目录并返回测试证据，
-最后汇总并更新 04 任务清单。
+继续南小宁门户 P0：先读 nanxiaoning-portal/README.md 和
+02design/04-P0任务清单与状态.md，确认当前状态。
+T0 已全部完成（含启动冒烟）。业务实现从 A3-2（enterpriseAuth）开始：
+A3 是 B1/C1/C4 权限拒绝用例的前置；B1/C1/C4 可先用测试桩并行，
+A3-2 落地后换真实服务回归。注意各包骨架与共享注册已提交
+（commit aa84ecf9ca），子代理只改自己的包目录。
 约束：dsh 钉 0.2.3-alpha.3；不 fork 内核；P0 用方法级 token；
 技能页只读；页面用 main + sidebar.panellist。
 ```
@@ -60,8 +68,8 @@ node --import tsx scripts/check-nanxiaoning.ts
 # 初始化/修复企业 profile（T0-4）
 node --import tsx scripts/init-nanxiaoning-profile.ts
 
-# 启动（T0-5）
-pnpm dsh --profile nanxiaoning web
+# 启动（T0-5 已通过；注意 pnpm dsh 先跑 install 再启动，启动命令本身无子命令）
+pnpm dsh --profile nanxiaoning --no-open --port 3199
 ```
 
 ## 已锁定决策（避免返工）
@@ -78,4 +86,4 @@ pnpm dsh --profile nanxiaoning web
 
 - 只有可复现证据（测试输出、构建日志、演示记录）才能把任务改为 ✅。
 - 每次会话结束前更新 `02design/04-P0任务清单与状态.md` 的「状态流水」。
-- 当前改动尚未提交 git；跨会话只依赖本地文件。若需换机器或多人接手，先提交分支。
+- 工作已按线提交到 master（T0 脚手架/T0-5 修复/业务包骨架三个 commit）；后续每完成一批任务提交一次。

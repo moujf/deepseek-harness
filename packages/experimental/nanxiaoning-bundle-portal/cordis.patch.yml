@@ -20,10 +20,10 @@
   config:
     backend: json
     routes:
-      enterprise-auth: json
-      agent-registry: json
-      tool-catalog: json
-      mcp-governance: json
+      enterprise_auth: json
+      agent_registry: json
+      tool_catalog: json
+      mcp_governance: json
       personal-store: json
 
 # ── installed enterprise plugins (current P0 scaffolds) ─────────────────────
@@ -39,7 +39,7 @@
     - id: client-portal-scaffold
       name: '@nanxiaoning/dsh-client-ui-portal-scaffold'
 
-    # P0 business plugins (skeletons until their packages implement A3/B1/C1/C4).
+    # P0 business Host plugins (A3/B1/C1/C4 implemented).
     - id: enterprise-auth
       name: '@nanxiaoning/dsh-enterprise-auth'
     - id: agent-registry

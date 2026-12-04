@@ -62,6 +62,25 @@ describe('portal contract constants', () => {
     expect(new Set(contract.PORTAL_ERROR_CODES).size).toBe(contract.PORTAL_ERROR_CODES.length)
   })
 
+  it('grants every permission to it and derives unions in contract order', () => {
+    expect(contract.PORTAL_ROLE_PERMISSIONS.it).toEqual(contract.PORTAL_PERMISSIONS)
+    expect(contract.permissionsFor(['clerk'])).toEqual(contract.PORTAL_ROLE_PERMISSIONS.clerk)
+    expect(contract.permissionsFor(['clerk', 'risk'])).toEqual([
+      'portal.enter',
+      'personal.use',
+      'agent.read',
+      'tool.read',
+      'mcp.read',
+      'skill.read',
+      'model.view',
+      'session.read.own',
+      'session.read.all',
+      'audit.read',
+    ])
+    expect(contract.permissionsFor(['clerk', 'clerk'])).toEqual(contract.PORTAL_ROLE_PERMISSIONS.clerk)
+    expect(contract.permissionsFor(['it', 'clerk'])).toEqual(contract.PORTAL_PERMISSIONS)
+  })
+
   it('stays a pure contract package with no plugin activation entry', () => {
     expect(Object.keys(contract)).not.toContain('apply')
     expect(Object.keys(contract)).not.toContain('default')

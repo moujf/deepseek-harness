@@ -12,7 +12,7 @@ export type { AgentId, AuditId, Brand, IsoDateTime, McpServerId, PersonalItemId,
 export type { AgentStatus } from './agents.ts'
 export type { JsonObject, JsonPrimitive, JsonValue } from './json.ts'
 export type { Observable } from './observable.ts'
-export { PORTAL_PERMISSIONS, PORTAL_ROLES } from './roles.ts'
+export { PORTAL_PERMISSIONS, PORTAL_ROLES, PORTAL_ROLE_PERMISSIONS, permissionsFor } from './roles.ts'
 export type { AuthPrincipal, Permission, RoleId } from './roles.ts'
 export type {
   PortalPageDescriptor,

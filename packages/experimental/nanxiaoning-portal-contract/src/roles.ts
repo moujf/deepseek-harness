@@ -2,8 +2,9 @@
  * Portal role and permission vocabulary.
  *
  * Roles and permissions are frozen values shared by Host assertions, Client
- * menu gating, and tests. The role → permission matrix is owned by the auth
- * plugin (A3-1), not by this package.
+ * menu gating, and tests. The role → permission matrix is the single source
+ * of truth for both sides; the auth plugin (A3) seeds its role table from it
+ * and every `assert` re-derives effective permissions from the live table.
  *
  * @module @nanxiaoning/dsh-portal-contract/roles
  */
@@ -39,6 +40,79 @@ export const PORTAL_PERMISSIONS = [
 
 /** Identifier of a permission point. */
 export type Permission = (typeof PORTAL_PERMISSIONS)[number]
+
+/**
+ * The P0 role → permission matrix.
+ *
+ * `clerk` is the baseline business user; `review` adds the authoring and
+ * publish rights; `risk` adds the cross-session and audit read rights;
+ * `leader` adds the admin console view; `it` holds every permission.
+ */
+export const PORTAL_ROLE_PERMISSIONS: Readonly<Record<RoleId, readonly Permission[]>> = {
+  clerk: [
+    'portal.enter',
+    'personal.use',
+    'agent.read',
+    'tool.read',
+    'mcp.read',
+    'skill.read',
+    'model.view',
+    'session.read.own',
+  ],
+  review: [
+    'portal.enter',
+    'personal.use',
+    'agent.read',
+    'agent.create',
+    'agent.write',
+    'agent.publish',
+    'tool.read',
+    'mcp.read',
+    'skill.read',
+    'model.view',
+    'session.read.own',
+  ],
+  risk: [
+    'portal.enter',
+    'personal.use',
+    'agent.read',
+    'tool.read',
+    'mcp.read',
+    'skill.read',
+    'model.view',
+    'session.read.own',
+    'session.read.all',
+    'audit.read',
+  ],
+  leader: [
+    'portal.enter',
+    'personal.use',
+    'agent.read',
+    'tool.read',
+    'mcp.read',
+    'skill.read',
+    'model.view',
+    'session.read.own',
+    'session.read.all',
+    'admin.view',
+  ],
+  it: [...PORTAL_PERMISSIONS],
+}
+
+/**
+ * Effective permissions of a set of roles: the union of each role's matrix
+ * entry, returned in {@link PORTAL_PERMISSIONS} order so callers and tests see
+ * one stable sequence.
+ * @param roles - roles held by the user at call time.
+ * @returns deduplicated permissions in contract order.
+ */
+export function permissionsFor(roles: readonly RoleId[]): readonly Permission[] {
+  const held = new Set<Permission>()
+  for (const role of roles) {
+    for (const permission of PORTAL_ROLE_PERMISSIONS[role]) held.add(permission)
+  }
+  return PORTAL_PERMISSIONS.filter(permission => held.has(permission))
+}
 
 /** The authenticated caller resolved from a session token. */
 export interface AuthPrincipal {

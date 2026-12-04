@@ -13160,19 +13160,35 @@ importers:
         version: link:../../llm/llm
 
   packages/experimental/nanxiaoning-agent-registry:
+    dependencies:
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@nanxiaoning/dsh-portal-contract':
+        specifier: workspace:*
+        version: link:../nanxiaoning-portal-contract
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-storage':
+        specifier: workspace:*
+        version: link:../../storage/storage
       '@deepseek-ai/dsh-storage-domain':
         specifier: workspace:*
         version: link:../../storage/storage-domain
+      '@deepseek-ai/dsh-storage-json':
+        specifier: workspace:*
+        version: link:../../storage/storage-json
       '@deepseek-ai/dsh-typert-protocol':
         specifier: workspace:*
         version: link:../../typert/protocol
-      '@nanxiaoning/dsh-portal-contract':
+      '@nanxiaoning/dsh-enterprise-auth':
         specifier: workspace:*
-        version: link:../nanxiaoning-portal-contract
+        version: link:../nanxiaoning-enterprise-auth
 
   packages/experimental/nanxiaoning-bundle-portal:
     dependencies:
@@ -13214,31 +13230,66 @@ importers:
         version: link:../nanxiaoning-portal-contract
 
   packages/experimental/nanxiaoning-enterprise-auth:
-    devDependencies:
-      '@deepseek-ai/cordis':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
-      '@deepseek-ai/dsh-storage-domain':
-        specifier: workspace:*
-        version: link:../../storage/storage-domain
-      '@deepseek-ai/dsh-typert-protocol':
-        specifier: workspace:*
-        version: link:../../typert/protocol
+    dependencies:
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
       '@nanxiaoning/dsh-portal-contract':
         specifier: workspace:*
         version: link:../nanxiaoning-portal-contract
-
-  packages/experimental/nanxiaoning-mcp-governance:
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-storage':
+        specifier: workspace:*
+        version: link:../../storage/storage
       '@deepseek-ai/dsh-storage-domain':
         specifier: workspace:*
         version: link:../../storage/storage-domain
+      '@deepseek-ai/dsh-storage-json':
+        specifier: workspace:*
+        version: link:../../storage/storage-json
       '@deepseek-ai/dsh-typert-protocol':
         specifier: workspace:*
         version: link:../../typert/protocol
+
+  packages/experimental/nanxiaoning-mcp-governance:
+    dependencies:
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-mcp-client':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-client
+      '@deepseek-ai/dsh-mcp-manager':
+        specifier: workspace:*
+        version: link:../../mcp/mcp-manager
+      '@deepseek-ai/dsh-storage':
+        specifier: workspace:*
+        version: link:../../storage/storage
+      '@deepseek-ai/dsh-storage-domain':
+        specifier: workspace:*
+        version: link:../../storage/storage-domain
+      '@deepseek-ai/dsh-storage-json':
+        specifier: workspace:*
+        version: link:../../storage/storage-json
+      '@deepseek-ai/dsh-typert-protocol':
+        specifier: workspace:*
+        version: link:../../typert/protocol
+      '@nanxiaoning/dsh-enterprise-auth':
+        specifier: workspace:*
+        version: link:../nanxiaoning-enterprise-auth
       '@nanxiaoning/dsh-portal-contract':
         specifier: workspace:*
         version: link:../nanxiaoning-portal-contract
@@ -13266,15 +13317,27 @@ importers:
       '@deepseek-ai/cordis':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-storage':
+        specifier: workspace:*
+        version: link:../../storage/storage
       '@deepseek-ai/dsh-storage-domain':
         specifier: workspace:*
         version: link:../../storage/storage-domain
+      '@deepseek-ai/dsh-storage-json':
+        specifier: workspace:*
+        version: link:../../storage/storage-json
       '@deepseek-ai/dsh-typert-protocol':
         specifier: workspace:*
         version: link:../../typert/protocol
+      '@nanxiaoning/dsh-enterprise-auth':
+        specifier: workspace:*
+        version: link:../nanxiaoning-enterprise-auth
       '@nanxiaoning/dsh-portal-contract':
         specifier: workspace:*
         version: link:../nanxiaoning-portal-contract
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
 
   packages/experimental/office-frame-forwarding-bundle:
     dependencies:
