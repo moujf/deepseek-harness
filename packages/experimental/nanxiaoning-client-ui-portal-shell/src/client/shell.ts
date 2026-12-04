@@ -1,0 +1,348 @@
+/**
+ * Slot bindings and hash routing for the portal shell.
+ *
+ * `bindPortalShell` translates the visible page ledger into official
+ * `main`/`sidebar.panellist` registrations and rebuilds them whenever the
+ * principal's permissions change. `installHashRouter` turns `location.hash`
+ * into `portalNav.open` calls with 403/404 fallbacks.
+ *
+ * @module @nanxiaoning/dsh-client-ui-portal-shell/client
+ */
+
+import type { AuthPrincipal, PortalPageDescriptor } from '@nanxiaoning/dsh-portal-contract/types'
+import { AuthFooter, BrandName, ForbiddenPage, NotFoundPage, PortalMenuIcon } from './components.tsx'
+import type { PortalAuthLike, PortalLayoutLike, PortalNavController } from './nav.ts'
+import { parseHashRoute, resolveRoute } from './routing.ts'
+
+/** One fake-compatible slot registration. */
+export interface SlotEntryLike {
+  readonly options: {
+    readonly key?: string
+    readonly id?: string
+  }
+}
+
+/** Slot registry face used by the shell. */
+export interface PortalSlotsLike {
+  /**
+   * Register into an official slot.
+   * @param options - slot registration options.
+   * @param component - React component.
+   * @returns the unregister function.
+   */
+  register(options: Record<string, unknown>, component: unknown): () => void
+  /** Current entries for one slot key. */
+  entries(key: string): readonly SlotEntryLike[]
+}
+
+/** Locale face used to resolve menu labels. */
+export interface PortalLocaleLike {
+  /**
+   * Bind a locale namespace.
+   * @param namespace - descriptor `locale`.
+   * @returns a translate function that falls back to the key.
+   */
+  bind(namespace: string): (key: string, params?: Record<string, unknown>) => string
+}
+
+/** Auth face the shell needs, beyond the navigation subset. */
+export interface PortalShellAuthLike extends PortalAuthLike {
+  /** Clear the session. */
+  logout(): Promise<void>
+}
+
+/** Faces the shell registers into. */
+export interface PortalShellHost {
+  readonly slots: PortalSlotsLike
+  readonly locale: PortalLocaleLike
+  readonly layout: PortalLayoutLike
+  readonly auth: PortalShellAuthLike
+}
+
+/** Per-page values injected into a registered main component. */
+export interface PortalPageInjection {
+  readonly page: PortalPageDescriptor
+  readonly principal: AuthPrincipal | undefined
+  readonly params: Readonly<Record<string, string>>
+  readonly navigate: (path: string) => void
+}
+
+/** Options for {@link bindPortalShell}. */
+export interface PortalShellBindOptions {
+  /** Read the current product name (synced Config). */
+  readonly productName: () => string
+  /** Navigate to a portal path through the shell. */
+  readonly navigate: (path: string) => void
+}
+
+/** Handle returned by {@link bindPortalShell}. */
+export interface PortalShellBinding {
+  /** Reconcile slot registrations with the current principal. */
+  rebuild(): void
+  /** Remove every registration owned by the binding. */
+  dispose(): void
+}
+
+/** Main panel keys reserved for the shell's own status routes. */
+export const FORBIDDEN_PANEL = 'portal-403'
+export const NOT_FOUND_PANEL = 'portal-404'
+
+/**
+ * Build the injected props a page component receives.
+ * @param nav - navigation service.
+ * @param auth - auth face.
+ * @param page - descriptor being injected.
+ * @param navigate - shell navigation callback.
+ * @returns the injected page props.
+ */
+function pageInjection(
+  nav: PortalNavController,
+  auth: PortalShellAuthLike,
+  page: PortalPageDescriptor,
+  navigate: (path: string) => void,
+): PortalPageInjection {
+  return {
+    page,
+    get principal() {
+      return auth.principal()
+    },
+    get params() {
+      const current = nav.current()
+      return current !== undefined && current.page.id === page.id ? current.params : {}
+    },
+    navigate,
+  }
+}
+
+/**
+ * Register the page's `main` panel.
+ *
+ * A descriptor without a component reuses an official panel, so no `main`
+ * registration is made (registering one would shadow the official owner).
+ *
+ * @param host - shell faces.
+ * @param nav - navigation service.
+ * @param page - visible page.
+ * @param options - bind options carrying the navigate callback.
+ * @returns the unregister function.
+ */
+function registerMain(
+  host: PortalShellHost,
+  nav: PortalNavController,
+  page: PortalPageDescriptor,
+  options: PortalShellBindOptions,
+): () => void {
+  const registration: Record<string, unknown> = {
+    name: 'main',
+    key: page.panelId ?? page.id,
+    inject: () => pageInjection(nav, host.auth, page, options.navigate),
+  }
+  if (page.slots !== undefined) registration.children = page.slots
+  return host.slots.register(registration, page.component)
+}
+
+/**
+ * Register the page's sidebar menu entry.
+ * @param host - shell faces.
+ * @param nav - navigation service.
+ * @param page - visible page.
+ * @returns the unregister function.
+ */
+function registerMenu(host: PortalShellHost, nav: PortalNavController, page: PortalPageDescriptor): () => void {
+  const translate = host.locale.bind(page.locale)
+  const onOpen = (): void => {
+    nav.open(page.id)
+  }
+  return host.slots.register({
+    name: 'sidebar.panellist',
+    id: page.id,
+    order: page.order,
+    locale: page.locale,
+    label: () => translate(page.labelKey),
+    inject: () => ({ page, onOpen }),
+  }, PortalMenuIcon)
+}
+
+/**
+ * Bind the visible page ledger to official slots.
+ * @param host - shell faces.
+ * @param nav - navigation service.
+ * @param options - product name and navigate callbacks.
+ * @returns the binding handle.
+ */
+export function bindPortalShell(
+  host: PortalShellHost,
+  nav: PortalNavController,
+  options: PortalShellBindOptions,
+): PortalShellBinding {
+  const pageDisposers: Array<() => void> = []
+  const disposeBrand = host.slots.register({
+    name: 'sidebar.brand.name',
+    inject: () => ({ productName: options.productName() }),
+  }, BrandName)
+
+  const rebuild = (): void => {
+    while (pageDisposers.length > 0) pageDisposers.pop()?.()
+    const principal = host.auth.principal()
+    if (principal !== undefined) {
+      const onLogout = (): void => {
+        void host.auth.logout()
+      }
+      pageDisposers.push(host.slots.register({
+        name: 'sidebar.footer.action',
+        id: 'portal-auth',
+        order: 100,
+        inject: () => ({
+          displayName: principal.displayName,
+          roles: principal.roles,
+          onLogout,
+        }),
+      }, AuthFooter))
+    }
+    for (const page of nav.pages()) {
+      pageDisposers.push(registerMenu(host, nav, page))
+      if (page.component !== undefined) pageDisposers.push(registerMain(host, nav, page, options))
+    }
+  }
+
+  rebuild()
+
+  return {
+    rebuild,
+    dispose() {
+      while (pageDisposers.length > 0) pageDisposers.pop()?.()
+      disposeBrand()
+    },
+  }
+}
+
+/** Result of {@link bindStatusPages}. */
+export interface PortalStatusBinding {
+  /**
+   * Show one status route.
+   * @param kind - forbidden or not-found.
+   */
+  show(kind: 'forbidden' | 'not-found'): void
+  /** Remove the status panels. */
+  dispose(): void
+}
+
+/**
+ * Register the shell-owned 403/404 panels and expose the selector.
+ * @param host - shell faces.
+ * @returns the status binding.
+ */
+export function bindStatusPages(host: PortalShellHost): PortalStatusBinding {
+  const disposeForbidden = host.slots.register({ name: 'main', key: FORBIDDEN_PANEL }, ForbiddenPage)
+  const disposeNotFound = host.slots.register({ name: 'main', key: NOT_FOUND_PANEL }, NotFoundPage)
+  return {
+    show(kind) {
+      host.layout.selectPanel(kind === 'forbidden' ? FORBIDDEN_PANEL : NOT_FOUND_PANEL)
+    },
+    dispose() {
+      disposeForbidden()
+      disposeNotFound()
+    },
+  }
+}
+
+/** Options for {@link installHashRouter}. */
+export interface PortalHashRouterOptions {
+  /** Browser window carrying `location` and `hashchange`. */
+  readonly window: Window
+  readonly nav: PortalNavController
+  /** Default page id used when the hash carries no path. */
+  readonly defaultPage: () => string
+  /** Show a status panel. */
+  readonly showStatus: (kind: 'forbidden' | 'not-found') => void
+}
+
+/**
+ * Install the hash listener and process the current location.
+ * @param options - window, nav, defaults, and status renderer.
+ * @returns navigation plus the uninstall function.
+ */
+export interface PortalHashRouterHandle {
+  /**
+   * Update the hash and route immediately when it did not change.
+   * @param path - portal path beginning with `/`.
+   */
+  navigate(path: string): void
+  /** Remove the listener. */
+  dispose(): void
+}
+
+/**
+ * Install the hash listener and process the current location.
+ * @param options - window, nav, defaults, and status renderer.
+ * @returns navigation plus the uninstall function.
+ */
+export function installHashRouter(options: PortalHashRouterOptions): PortalHashRouterHandle {
+  let pending: { readonly id: string; readonly params: Readonly<Record<string, string>> } | undefined
+  let lastStatus: 'forbidden' | 'not-found' | undefined
+
+  const tryOpen = (id: string, params: Readonly<Record<string, string>>): boolean => {
+    pending = undefined
+    lastStatus = undefined
+    if (options.nav.open(id, params)) return true
+    pending = { id, params }
+    return false
+  }
+
+  const route = (): void => {
+    const parsed = parseHashRoute(options.window.location.hash)
+    if (parsed === undefined) {
+      lastStatus = undefined
+      const target = options.defaultPage()
+      if (target !== '') tryOpen(target, {})
+      return
+    }
+    const result = resolveRoute(parsed.path, options.nav.allPages(), page => options.nav.isVisible(page))
+    switch (result.kind) {
+      case 'page':
+        tryOpen(result.page.id, parsed.params)
+        return
+      case 'forbidden':
+        lastStatus = 'forbidden'
+        options.nav.clearCurrent()
+        options.showStatus('forbidden')
+        return
+      case 'not-found':
+        lastStatus = 'not-found'
+        options.nav.clearCurrent()
+        options.showStatus('not-found')
+    }
+  }
+
+  const navigate = (path: string): void => {
+    const target = path.startsWith('/') ? path : `/${path}`
+    const nextHash = `#${target}`
+    if (options.window.location.hash === nextHash) {
+      route()
+      return
+    }
+    options.window.location.hash = nextHash
+  }
+
+  const listener = (): void => {
+    route()
+  }
+  options.window.addEventListener('hashchange', listener)
+  const unsubscribe = options.nav.subscribe(() => {
+    if (options.nav.current() !== undefined) lastStatus = undefined
+    if (pending !== undefined) {
+      tryOpen(pending.id, pending.params)
+      return
+    }
+    if (lastStatus === 'not-found') route()
+  })
+  route()
+
+  return {
+    navigate,
+    dispose() {
+      unsubscribe()
+      options.window.removeEventListener('hashchange', listener)
+    },
+  }
+}

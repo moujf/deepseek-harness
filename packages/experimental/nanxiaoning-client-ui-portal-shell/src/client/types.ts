@@ -26,6 +26,22 @@ export interface PortalShellConfig {
   readonly fallbackPage?: string
 }
 
+/**
+ * Browser view of one synced Config field. The Host schema marks every shell
+ * field volatile, so the Client face receives a `get()` reference per field.
+ */
+export interface ConfigRef<T> {
+  /** Current synced value, absent until the Host sends one. */
+  get(): T | undefined
+}
+
+/** Browser view of the shell's synced Config fields, as `apply` receives it. */
+export interface PortalShellConfigRefs {
+  readonly productName?: ConfigRef<string>
+  readonly defaultPage?: ConfigRef<string>
+  readonly fallbackPage?: ConfigRef<string>
+}
+
 /** Navigation service provided by the shell. */
 export interface PortalNav {
   /** Register one page; the returned function removes it. */
