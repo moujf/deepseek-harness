@@ -71,6 +71,18 @@ const CLIENT_SCAFFOLD: EnterprisePackage = {
   name: '@nanxiaoning/dsh-client-ui-portal-scaffold',
 }
 
+const CLIENT_ENTERPRISE_AUTH: EnterprisePackage = {
+  dir: 'packages/experimental/nanxiaoning-client-ui-enterprise-auth',
+  name: '@nanxiaoning/dsh-client-ui-enterprise-auth',
+  testConfig: 'packages/experimental/nanxiaoning-client-ui-enterprise-auth/vitest.config.ts',
+}
+
+const CLIENT_PORTAL_SHELL: EnterprisePackage = {
+  dir: 'packages/experimental/nanxiaoning-client-ui-portal-shell',
+  name: '@nanxiaoning/dsh-client-ui-portal-shell',
+  testConfig: 'packages/experimental/nanxiaoning-client-ui-portal-shell/vitest.config.ts',
+}
+
 const PACKAGES: readonly EnterprisePackage[] = [
   CONTRACT,
   ENTERPRISE_AUTH,
@@ -79,6 +91,8 @@ const PACKAGES: readonly EnterprisePackage[] = [
   MCP_GOVERNANCE,
   HOST_SCAFFOLD,
   CLIENT_SCAFFOLD,
+  CLIENT_ENTERPRISE_AUTH,
+  CLIENT_PORTAL_SHELL,
 ]
 
 /** Dependency sections read by the offline dependency scan. */

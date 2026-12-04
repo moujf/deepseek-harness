@@ -131,7 +131,9 @@ export const PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES: readonly string[] = [
   // consume official capabilities through the bundle layer and are never published.
   'packages/experimental/nanxiaoning-bundle-portal',
   'packages/experimental/nanxiaoning-agent-registry',
+  'packages/experimental/nanxiaoning-client-ui-enterprise-auth',
   'packages/experimental/nanxiaoning-client-ui-portal-scaffold',
+  'packages/experimental/nanxiaoning-client-ui-portal-shell',
   'packages/experimental/nanxiaoning-enterprise-auth',
   'packages/experimental/nanxiaoning-mcp-governance',
   'packages/experimental/nanxiaoning-tool-catalog',

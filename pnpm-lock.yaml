@@ -13195,9 +13195,15 @@ importers:
       '@nanxiaoning/dsh-agent-registry':
         specifier: workspace:*
         version: link:../nanxiaoning-agent-registry
+      '@nanxiaoning/dsh-client-ui-enterprise-auth':
+        specifier: workspace:*
+        version: link:../nanxiaoning-client-ui-enterprise-auth
       '@nanxiaoning/dsh-client-ui-portal-scaffold':
         specifier: workspace:*
         version: link:../nanxiaoning-client-ui-portal-scaffold
+      '@nanxiaoning/dsh-client-ui-portal-shell':
+        specifier: workspace:*
+        version: link:../nanxiaoning-client-ui-portal-shell
       '@nanxiaoning/dsh-enterprise-auth':
         specifier: workspace:*
         version: link:../nanxiaoning-enterprise-auth
@@ -13210,6 +13216,30 @@ importers:
       '@nanxiaoning/dsh-tool-catalog':
         specifier: workspace:*
         version: link:../nanxiaoning-tool-catalog
+
+  packages/experimental/nanxiaoning-client-ui-enterprise-auth:
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-api-remotes':
+        specifier: workspace:*
+        version: link:../../api/remotes
+      '@deepseek-ai/dsh-client-locale':
+        specifier: workspace:*
+        version: link:../../client/locale
+      '@deepseek-ai/dsh-client-ui-slots':
+        specifier: workspace:*
+        version: link:../../client/ui-slots
+      '@deepseek-ai/dsh-typert-protocol':
+        specifier: workspace:*
+        version: link:../../typert/protocol
+      '@nanxiaoning/dsh-enterprise-auth':
+        specifier: workspace:*
+        version: link:../nanxiaoning-enterprise-auth
+      '@nanxiaoning/dsh-portal-contract':
+        specifier: workspace:~
+        version: link:../nanxiaoning-portal-contract
 
   packages/experimental/nanxiaoning-client-ui-portal-scaffold:
     devDependencies:
@@ -13225,6 +13255,30 @@ importers:
       '@deepseek-ai/dsh-client-ui-slots':
         specifier: workspace:*
         version: link:../../client/ui-slots
+      '@nanxiaoning/dsh-portal-contract':
+        specifier: workspace:~
+        version: link:../nanxiaoning-portal-contract
+
+  packages/experimental/nanxiaoning-client-ui-portal-shell:
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-client-locale':
+        specifier: workspace:*
+        version: link:../../client/locale
+      '@deepseek-ai/dsh-client-ui-layout':
+        specifier: workspace:*
+        version: link:../../client/ui-layout
+      '@deepseek-ai/dsh-client-ui-sidebar':
+        specifier: workspace:*
+        version: link:../../client/ui-sidebar
+      '@deepseek-ai/dsh-client-ui-slots':
+        specifier: workspace:*
+        version: link:../../client/ui-slots
+      '@nanxiaoning/dsh-client-ui-enterprise-auth':
+        specifier: workspace:*
+        version: link:../nanxiaoning-client-ui-enterprise-auth
       '@nanxiaoning/dsh-portal-contract':
         specifier: workspace:~
         version: link:../nanxiaoning-portal-contract

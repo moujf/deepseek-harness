@@ -188,6 +188,8 @@
     { "path": "./packages/context/file-reference" },
     { "path": "./apps/web" },
     { "path": "./packages/experimental/nanxiaoning-portal-contract" },
-    { "path": "./packages/experimental/nanxiaoning-client-ui-portal-scaffold" }
+    { "path": "./packages/experimental/nanxiaoning-client-ui-portal-scaffold" },
+    { "path": "./packages/experimental/nanxiaoning-client-ui-enterprise-auth" },
+    { "path": "./packages/experimental/nanxiaoning-client-ui-portal-shell" }
   ]
 }

@@ -203,7 +203,9 @@ describe('experimental workspace constraints', () => {
     expect(PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES).toEqual([
       'packages/experimental/nanxiaoning-agent-registry',
       'packages/experimental/nanxiaoning-bundle-portal',
+      'packages/experimental/nanxiaoning-client-ui-enterprise-auth',
       'packages/experimental/nanxiaoning-client-ui-portal-scaffold',
+      'packages/experimental/nanxiaoning-client-ui-portal-shell',
       'packages/experimental/nanxiaoning-enterprise-auth',
       'packages/experimental/nanxiaoning-mcp-governance',
       'packages/experimental/nanxiaoning-portal-contract',
