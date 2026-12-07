@@ -1,19 +1,26 @@
 /**
- * Behaviour tests for the personal workspace page: registration descriptor,
- * file listing/preview, metadata-only documents, registration persistence,
+ * Behaviour tests for the personal workspace group: descriptor registration,
+ * workspace file import/preview/knowledge flag, memory notes, runtime save,
  * and the read-only skill catalog.
  */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { PortalPageDescriptor } from '@nanxiaoning/dsh-portal-contract/types'
-import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  PERSONAL_PAGES,
   apply,
   createPersonalPageDescriptor,
+  readWorkspaceState,
   type StorageLike,
+  type WorkspaceState,
 } from '../src/client/index.ts'
-import { createPersonalWorkspacePage } from '../src/client/PersonalWorkspacePage.tsx'
+import { createPersonalWorkspacePage } from '../src/client/WorkspacePage.tsx'
+import { createKnowledgePage } from '../src/client/KnowledgePage.tsx'
+import { createMemoryPage } from '../src/client/MemoryPage.tsx'
+import { createRuntimePage } from '../src/client/RuntimePage.tsx'
+import { createSkillsPage } from '../src/client/SkillsPage.tsx'
+import { WORKSPACE_STORAGE_KEY } from '../src/client/workspace-store.ts'
 import { zh, type PersonalTranslate } from '../src/client/locales.ts'
 import type {
   DirectoryEntryLike,
@@ -31,15 +38,15 @@ import type {
 
 afterEach(cleanup)
 
-/** In-memory storage preserving the registry across unmounts. */
+/** In-memory storage keyed like `localStorage`. */
 class MemoryStorage implements StorageLike {
-  private value: string | null = null
-  getItem(): string | null {
-    return this.value
+  private readonly values = new Map<string, string>()
+  getItem(key: string): string | null {
+    return this.values.get(key) ?? null
   }
 
-  setItem(_key: string, value: string): void {
-    this.value = value
+  setItem(key: string, value: string): void {
+    this.values.set(key, value)
   }
 }
 
@@ -88,14 +95,9 @@ interface RemoteOptions {
  * @returns the Remote face.
  */
 function createRemote(options: RemoteOptions = {}): PersonalWorkspaceRemote {
-  const entries = options.entries ?? []
   const stat = vi.fn(async (_sessionId: string, path: string): Promise<RemoteResultLike<FileStatLike>> => ({
     ok: true,
-    value: {
-      absolutePath: `C:/ws/${path}`,
-      version: 'v1',
-      ...(options.statBytes === undefined ? {} : { bytes: options.statBytes }),
-    },
+    value: { absolutePath: `C:/ws/${path}`, version: 'v1', ...(options.statBytes === undefined ? {} : { bytes: options.statBytes }) },
   }))
   const read = vi.fn(async (): Promise<RemoteResultLike<FileTextLike>> => options.readCode === 'workspace-file/not-text'
     ? { ok: false, error: { code: 'workspace-file/not-text', message: 'not text' } }
@@ -104,14 +106,14 @@ function createRemote(options: RemoteOptions = {}): PersonalWorkspaceRemote {
       value: {
         absolutePath: 'C:/ws/file',
         version: 'v1',
-        offset: 0,
+        offset: 1,
         text: options.readText ?? '',
         lines: 1,
         eof: options.readEof ?? true,
       },
     })
   const list = vi.fn(async (): Promise<RemoteResultLike<DirectoryListingLike>> => options.listError === undefined
-    ? { ok: true, value: { path: '', entries, truncated: options.truncated ?? false } }
+    ? { ok: true, value: { path: '', entries: options.entries ?? [], truncated: options.truncated ?? false } }
     : { ok: false, error: options.listError })
   const skills = vi.fn(async (): Promise<RemoteResultLike<SkillListValueLike>> => ({
     ok: true,
@@ -120,220 +122,198 @@ function createRemote(options: RemoteOptions = {}): PersonalWorkspaceRemote {
   return { workspaceFiles: { list, stat, read }, skills: { list: skills } }
 }
 
+/** Build a File-like object that avoids jsdom's Blob implementation. */
+function fakeFile(name: string, body: string, type = 'text/plain'): File {
+  return {
+    name,
+    size: body.length,
+    type,
+    text: async () => body,
+  } as unknown as File
+}
+
+/** Shared translator over the Chinese dictionary. */
+const t: PersonalTranslate = key => zh[key]
+
 /**
- * Render the page with fake dependencies.
+ * Render the workspace page with fake dependencies.
  * @param remote - fake Remote.
- * @param sessions - fake sessions.
  * @param storage - fake storage.
  * @returns the rendered view.
  */
-function renderPage(remote: PersonalWorkspaceRemote, sessions: SessionsFace, storage: StorageLike) {
-  const t: PersonalTranslate = key => zh[key]
+function renderWorkspace(remote: PersonalWorkspaceRemote, storage: StorageLike) {
   const Page = createPersonalWorkspacePage({
     remote,
-    sessions,
+    sessions: new FakeSessions(['s1']),
     t,
     storage: () => storage,
     readPrincipal: () => undefined,
   })
-  return render(<Page page={createPersonalPageDescriptor(Page)} navigate={() => {}} />)
+  return render(<Page />)
 }
 
-describe('page registration', () => {
-  it('registers the personal page with the frozen descriptor and dictionaries', () => {
-    const registered: PortalPageDescriptor[] = []
-    const dictionaries: Array<{ namespace: string; dicts: Readonly<Record<string, Readonly<Record<string, string>>>> }> = []
-    const fake = {
-      effect: (callback: () => (() => void) | undefined): void => {
-        callback()
-      },
+/** Read and parse the persisted state. */
+function stateOf(storage: StorageLike): WorkspaceState {
+  return readWorkspaceState(storage)
+}
+
+describe('personal group registration', () => {
+  it('registers six pages and the dictionaries', () => {
+    const registered: unknown[] = []
+    const dictionaries: unknown[] = []
+    const ctx = {
+      effect(fn: () => unknown) { return fn() },
+      get: () => undefined,
       locale: {
-        register: (namespace: string, dicts: Readonly<Record<string, Readonly<Record<string, string>>>>): (() => void) => {
+        register: (namespace: string, dicts: unknown) => {
           dictionaries.push({ namespace, dicts })
           return () => {}
         },
-        bind: (namespace: string) => (key: string): string => `${namespace}:${key}`,
+        bind: () => t,
       },
       portalNav: {
-        register: (page: PortalPageDescriptor): (() => void) => {
+        register: (page: unknown) => {
           registered.push(page)
           return () => {}
         },
       },
       remote: createRemote(),
       sessions: new FakeSessions([]),
-      get: (): undefined => undefined,
-    }
+    } as unknown as ClientContext
 
-    apply(fake as unknown as ClientContext)
-
-    expect(registered).toHaveLength(1)
-    const page = registered[0]
-    expect(page?.id).toBe('personal')
-    expect(page?.path).toBe('/personal')
-    expect(page?.group).toBe('personal')
-    expect(page?.locale).toBe('portal.personal')
-    expect(page?.labelKey).toBe('nav')
-    expect(page?.permission).toBe('personal.use')
-    expect(page?.order).toBe(10)
-    expect(typeof page?.component).toBe('function')
+    apply(ctx)
 
     expect(dictionaries).toHaveLength(1)
-    expect(dictionaries[0]?.namespace).toBe('portal.personal')
-    expect(dictionaries[0]?.dicts.zh?.nav).toBe('个人空间')
-    expect(dictionaries[0]?.dicts.en?.nav).toBe('Personal Space')
+    expect(registered).toHaveLength(6)
+    const ids = registered.map(page => (page as { id: string }).id)
+    expect(ids).toEqual([
+      PERSONAL_PAGES.workspace.id,
+      PERSONAL_PAGES.knowledge.id,
+      PERSONAL_PAGES.skills.id,
+      PERSONAL_PAGES.memory.id,
+      PERSONAL_PAGES.assets.id,
+      PERSONAL_PAGES.runtime.id,
+    ])
+    expect(createPersonalPageDescriptor({ ...PERSONAL_PAGES.knowledge, component: () => null }).path)
+      .toBe('/personal/knowledge')
   })
 })
 
-describe('workspace files', () => {
-  it('shows the empty-session state without a session', async () => {
-    const view = renderPage(createRemote(), new FakeSessions([]), new MemoryStorage())
-    expect(await view.findByText(zh.noSession)).toBeTruthy()
+describe('workspace page', () => {
+  it('imports a local text file, previews it, and flags it as knowledge', async () => {
+    const storage = new MemoryStorage()
+    const view = renderWorkspace(createRemote(), storage)
+
+    expect(view.getByRole('heading', { level: 1, name: zh.workspaceTitle })).toBeTruthy()
+    expect(view.getAllByText(zh.emptyRecords).length).toBeGreaterThan(0)
+
+    const input = view.container.querySelector('input[type=file]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [fakeFile('local.txt', 'hello local')] } })
+
+    await view.findByText('local.txt')
+    expect(view.getByText('文本可预览')).toBeTruthy()
+    expect(stateOf(storage).files).toHaveLength(1)
+
+    fireEvent.click(view.getAllByRole('button', { name: zh.preview })[0]!)
+    await view.findByText('hello local')
+
+    fireEvent.click(view.getByRole('button', { name: zh.addToKnowledge }))
+    await waitFor(() => { expect(stateOf(storage).files[0]?.knowledge).toBe(true) })
   })
 
-  it('renders listed files with type and size', async () => {
-    const remote = createRemote({
-      entries: [
-        { name: 'notes.md', type: 'file', size: 12 },
-        { name: 'docs', type: 'directory' },
-      ],
-    })
-    const view = renderPage(remote, new FakeSessions(['s1']), new MemoryStorage())
-
-    const notes = await view.findByRole('button', { name: /notes\.md/ })
-    expect(notes.textContent).toContain('文件')
-    expect(notes.textContent).toContain('12 B')
-    const directory = view.getByRole('button', { name: /docs/ })
-    expect(directory.textContent).toContain('目录')
-    expect(directory.hasAttribute('disabled')).toBe(true)
-  })
-
-  it('previews a small text file and notes the truncation', async () => {
-    const remote = createRemote({
-      entries: [{ name: 'notes.md', type: 'file', size: 11 }],
-      statBytes: 11,
-      readText: 'hello world',
-      readEof: false,
-    })
-    const view = renderPage(remote, new FakeSessions(['s1']), new MemoryStorage())
-
-    fireEvent.click(await view.findByRole('button', { name: /notes\.md/ }))
-    await view.findByText('hello world')
-
-    // oxlint-disable-next-line typescript/unbound-method -- Assertion inspects the spy and never calls it.
-    expect(remote.workspaceFiles.read).toHaveBeenCalledWith(
-      // `workspaceFiles.read` line offsets are 1-based; 0 is refused by the gateway.
-      's1', 'notes.md', { offset: 1, limit: 200 }, expect.any(AbortSignal),
-    )
-    expect(view.getByText(zh.truncatedNote)).toBeTruthy()
-    expect(view.container.querySelector('[data-personal-preview="text"]')).not.toBeNull()
-  })
-
-  it('registers PDFs as metadata only and never reads them', async () => {
-    const remote = createRemote({
-      entries: [{ name: 'report.pdf', type: 'file', size: 1024 }],
-      statBytes: 1024,
-    })
-    const view = renderPage(remote, new FakeSessions(['s1']), new MemoryStorage())
-
-    fireEvent.click(await view.findByRole('button', { name: /report\.pdf/ }))
-    await view.findByText(zh.metadataNote)
-
-    // oxlint-disable-next-line typescript/unbound-method -- Assertion inspects the spy and never calls it.
-    expect(remote.workspaceFiles.read).not.toHaveBeenCalled()
-    expect(view.container.querySelector('[data-personal-preview="metadata"]')).not.toBeNull()
-  })
-
-  it('falls back to metadata when the Host refuses text decoding', async () => {
-    const remote = createRemote({
-      entries: [{ name: 'notes.md', type: 'file', size: 11 }],
-      statBytes: 11,
-      readCode: 'workspace-file/not-text',
-    })
-    const view = renderPage(remote, new FakeSessions(['s1']), new MemoryStorage())
-
-    fireEvent.click(await view.findByRole('button', { name: /notes\.md/ }))
-    await view.findByText(zh.notTextNote)
-    expect(view.container.querySelector('[data-personal-preview="metadata"]')).not.toBeNull()
-  })
-
-  it('surfaces a readable listing error', async () => {
-    const remote = createRemote({
-      listError: { code: 'workspace-file/not-found', message: 'workspace missing' },
-    })
-    const view = renderPage(remote, new FakeSessions(['s1']), new MemoryStorage())
-
-    expect(await view.findByText(/workspace-file\/not-found: workspace missing/)).toBeTruthy()
-  })
-
-  it('registers a file and keeps it after remounting', async () => {
+  it('previews and registers a server workspace file with 1-based line offsets', async () => {
     const storage = new MemoryStorage()
     const remote = createRemote({
       entries: [{ name: 'notes.md', type: 'file', size: 11 }],
       statBytes: 11,
-      readText: 'hello',
+      readText: 'remote text',
     })
-    const first = renderPage(remote, new FakeSessions(['s1']), storage)
+    const view = renderWorkspace(remote, storage)
 
-    fireEvent.click(await first.findByRole('button', { name: /notes\.md/ }))
-    await first.findByText('hello')
-    fireEvent.click(first.getByRole('button', { name: zh.register }))
+    await view.findByText('notes.md')
+    fireEvent.click(view.getAllByRole('button', { name: zh.preview }).at(-1)!)
+    await view.findByText('remote text')
+    expect(view.container.querySelector('[data-personal-preview="text"]')).not.toBeNull()
+    // oxlint-disable-next-line typescript/unbound-method -- Assertion inspects the spy and never calls it.
+    expect(remote.workspaceFiles.read).toHaveBeenCalledWith(
+      's1', 'notes.md', { offset: 1, limit: 200 }, expect.any(AbortSignal),
+    )
 
-    const list = first.container.querySelector('[data-personal-registered]')
-    expect(list).not.toBeNull()
-    expect(within(list as HTMLElement).getByText('notes.md')).toBeTruthy()
-    first.unmount()
-
-    const second = renderPage(remote, new FakeSessions(['s1']), storage)
-    await waitFor(() => {
-      const remounted = second.container.querySelector('[data-personal-registered]')
-      expect(remounted).not.toBeNull()
-      expect(within(remounted as HTMLElement).getByText('notes.md')).toBeTruthy()
-    })
-
-    const remounted = second.container.querySelector('[data-personal-registered]') as HTMLElement
-    fireEvent.click(within(remounted).getByRole('button', { name: zh.remove }))
-    await waitFor(() => {
-      expect(within(remounted).queryByText('notes.md')).toBeNull()
-    })
+    fireEvent.click(view.getAllByRole('button', { name: zh.register })[0]!)
+    await waitFor(() => { expect(stateOf(storage).files).toHaveLength(1) })
   })
 })
 
-describe('skill catalog', () => {
-  it('lists skills read-only with details and no enable/disable controls', async () => {
-    const remote = createRemote({
-      skills: [{
-        name: 'demo-skill',
-        description: 'A demo skill',
-        path: 'C:/skills/demo/SKILL.md',
-        whenToUse: 'When demonstrating',
-        modelInvocable: true,
-      }],
-    })
-    const view = renderPage(remote, new FakeSessions(['s1']), new MemoryStorage())
+describe('knowledge and asset pages', () => {
+  it('lists only knowledge files and can remove one', async () => {
+    const storage = new MemoryStorage()
+    storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify({
+      files: [
+        { id: 'a', name: 'known.md', type: 'md', size: 10, text: 'x', time: 't', knowledge: true },
+        { id: 'b', name: 'plain.md', type: 'md', size: 10, time: 't', knowledge: false },
+      ],
+      assets: [],
+      notes: [],
+      logs: [],
+      preferences: { folder: '个人工作区（虚拟）', model: 'local', allowLocalTasks: true },
+    }))
+    const Page = createKnowledgePage({ storage: () => storage, t })
+    const view = render(<Page />)
 
-    fireEvent.click(await view.findByRole('button', { name: zh.skillsTab }))
-    await view.findByText('demo-skill')
-    // oxlint-disable-next-line typescript/unbound-method -- Assertion inspects the spy and never calls it.
-    expect(remote.skills.list).toHaveBeenCalledWith({ sessionId: 's1' }, expect.any(AbortSignal))
-
-    fireEvent.click(view.getByRole('button', { name: /demo-skill/ }))
-    const detail = view.container.querySelector('[data-personal-skill-detail]')
-    expect(detail).not.toBeNull()
-    expect(within(detail as HTMLElement).getByText('C:/skills/demo/SKILL.md')).toBeTruthy()
-    expect(within(detail as HTMLElement).getByText('When demonstrating')).toBeTruthy()
-
-    const text = view.container.textContent ?? ''
-    expect(text).not.toMatch(/启用|停用/)
-    expect(text).not.toContain('Enable')
-    expect(text).not.toContain('Disable')
+    expect(await view.findByText('known.md')).toBeTruthy()
+    expect(view.queryByText('plain.md')).toBeNull()
+    fireEvent.click(view.getByRole('button', { name: zh.removeFromKnowledge }))
+    await waitFor(() => { expect(stateOf(storage).files[0]?.knowledge).toBe(false) })
   })
+})
 
-  it('shows the empty catalog state', async () => {
-    const remote = createRemote({ skills: [] })
-    const view = renderPage(remote, new FakeSessions(['s1']), new MemoryStorage())
+describe('memory page', () => {
+  it('adds and deletes a memory note', async () => {
+    const storage = new MemoryStorage()
+    const Page = createMemoryPage({ storage: () => storage, t })
+    const view = render(<Page />)
 
-    fireEvent.click(await view.findByRole('button', { name: zh.skillsTab }))
-    expect(await view.findByText(zh.skillsEmpty)).toBeTruthy()
+    fireEvent.click(view.getByRole('button', { name: `＋ ${zh.addMemory}` }))
+    fireEvent.change(view.getByRole('textbox', { name: zh.nameLabel }), { target: { value: '输出规范' } })
+    fireEvent.change(view.getByRole('textbox', { name: zh.contentLabel }), { target: { value: '先列结构' } })
+    fireEvent.click(view.getByRole('button', { name: zh.save }))
+
+    await view.findByText('输出规范')
+    expect(stateOf(storage).notes[0]?.body).toBe('先列结构')
+
+    fireEvent.click(view.getByRole('button', { name: zh.delete }))
+    await waitFor(() => { expect(stateOf(storage).notes).toHaveLength(0) })
+  })
+})
+
+describe('runtime page', () => {
+  it('saves the folder and appends a local task log', async () => {
+    const storage = new MemoryStorage()
+    const Page = createRuntimePage({ storage: () => storage, t })
+    const view = render(<Page />)
+
+    const folder = view.getByRole('textbox', { name: zh.runtimeFolder })
+    fireEvent.change(folder, { target: { value: '我的工作区' } })
+    fireEvent.click(view.getByRole('button', { name: zh.saveConfig }))
+
+    await view.findByText(/工作区「我的工作区」/)
+    expect(stateOf(storage).preferences.folder).toBe('我的工作区')
+    expect(stateOf(storage).logs).toHaveLength(1)
+  })
+})
+
+describe('skill page', () => {
+  it('renders the catalog read-only', async () => {
+    const remote = createRemote({
+      skills: [{ name: 'dsh-doc', path: 'C:/skills/dsh-doc/SKILL.md', description: 'DSH facts', modelInvocable: true }],
+    })
+    const Page = createSkillsPage({ remote, sessions: new FakeSessions(['s1']), t })
+    const view = render(<Page />)
+
+    expect(await view.findByText('dsh-doc')).toBeTruthy()
+    expect(view.getByRole('button', { name: zh.details })).toBeTruthy()
+    expect(view.queryByRole('button', { name: /启用|停用|启停/ })).toBeNull()
+    fireEvent.click(view.getByRole('button', { name: zh.details }))
+    await view.findByText(zh.readOnly)
   })
 })

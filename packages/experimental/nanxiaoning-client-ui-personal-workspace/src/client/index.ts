@@ -1,17 +1,22 @@
 /**
- * Client half of the personal workspace: registers the `personal` portal page
- * with workspace file registration/preview and a read-only skill catalog.
+ * Client half of the personal workspace group.
  *
- * F3-1 (file registration and text preview) and F3-2 (read-only skill
- * catalog) both live on this page.
+ * Registers six portal pages under the `personal` group: the workspace, the
+ * personal knowledge base, the read-only skill catalog, memory notes, material
+ * assets, and local runtime configuration.
  *
  * @module @nanxiaoning/dsh-client-ui-personal-workspace/client
  */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { AuthPrincipal, PortalPageDescriptor } from '@nanxiaoning/dsh-portal-contract/types'
-import { createPersonalWorkspacePage } from './PersonalWorkspacePage.tsx'
-import { PERSONAL_LOCALE_NAMESPACE, en, zh } from './locales.ts'
+import { createPersonalWorkspacePage } from './WorkspacePage.tsx'
+import { createKnowledgePage } from './KnowledgePage.tsx'
+import { createSkillsPage } from './SkillsPage.tsx'
+import { createMemoryPage } from './MemoryPage.tsx'
+import { createAssetsPage } from './AssetsPage.tsx'
+import { createRuntimePage } from './RuntimePage.tsx'
+import { PERSONAL_LOCALE_NAMESPACE, en, zh, type PersonalLocaleKey } from './locales.ts'
 import type { StorageLike } from './personal-store.ts'
 import type { PersonalWorkspaceHost } from './types.ts'
 
@@ -22,8 +27,8 @@ export type {
   SessionListSnapshotLike,
   SessionSummaryLike,
 } from './types.ts'
-export type { PersonalWorkspacePageProps } from './PersonalWorkspacePage.tsx'
-export { PersonalWorkspaceContent, createPersonalWorkspacePage } from './PersonalWorkspacePage.tsx'
+export type { PersonalWorkspacePageProps } from './WorkspacePage.tsx'
+export { PersonalWorkspaceContent, createPersonalWorkspacePage } from './WorkspacePage.tsx'
 export {
   MAX_PERSONAL_FILES,
   PERSONAL_FILES_STORAGE_KEY,
@@ -48,6 +53,28 @@ export {
   type MetadataReason,
 } from './preview.ts'
 export { PERSONAL_LOCALE_NAMESPACE, en, zh, type PersonalLocaleKey, type PersonalTranslate } from './locales.ts'
+export {
+  MAX_LOCAL_ENTRIES,
+  MAX_LOCAL_TEXT_BYTES,
+  WORKSPACE_STORAGE_KEY,
+  addLocalFile,
+  createLocalEntry,
+  keepsText,
+  parseWorkspaceState,
+  readWorkspaceState,
+  removeLocalFile,
+  removeNote,
+  savePreferences,
+  setKnowledge,
+  upsertNote,
+  writeWorkspaceState,
+  type LocalFileEntry,
+  type MemoryNote,
+  type RuntimeLogEntry,
+  type RuntimePreferences,
+  type WorkspaceState,
+} from './workspace-store.ts'
+export { importLocalFiles, useWorkspaceStore } from './use-workspace-store.ts'
 
 /** Services this plugin requires before activation. */
 export const inject = [
@@ -58,30 +85,52 @@ export const inject = [
 export const PERSONAL_PAGE_ID = 'personal'
 /** Hash route of the personal page. */
 export const PERSONAL_PAGE_PATH = '/personal'
-/** Permission required to see and open the page. */
+/** Permission required to see and open every page in this group. */
 export const PERSONAL_PAGE_PERMISSION = 'personal.use'
-/** Menu order inside the personal group. */
+/** Menu order of the workspace page. */
 export const PERSONAL_PAGE_ORDER = 10
 
+/** One registered page in the personal group. */
+export interface PersonalPageSpec {
+  /** Page id and main panel key. */
+  readonly id: string
+  /** Hash route. */
+  readonly path: `/${string}`
+  /** Dictionary key of the sidebar label. */
+  readonly labelKey: PersonalLocaleKey
+  /** Menu order. */
+  readonly order: number
+  /** Component registered as the `main` panel. */
+  readonly component: PortalPageDescriptor['component']
+}
+
 /**
- * Build the `personal` page descriptor.
- * @param component - page component registered as the `main` panel.
+ * Build one page descriptor.
+ * @param spec - id, path, label key, order, and component.
  * @returns the descriptor handed to `ctx.portalNav.register`.
  */
-export function createPersonalPageDescriptor(
-  component: PortalPageDescriptor['component'],
-): PortalPageDescriptor {
+export function createPersonalPageDescriptor(spec: PersonalPageSpec): PortalPageDescriptor {
   return {
-    id: PERSONAL_PAGE_ID,
-    path: PERSONAL_PAGE_PATH,
+    id: spec.id,
+    path: spec.path,
     group: 'personal',
     locale: PERSONAL_LOCALE_NAMESPACE,
-    labelKey: 'nav',
+    labelKey: spec.labelKey,
     permission: PERSONAL_PAGE_PERMISSION,
-    order: PERSONAL_PAGE_ORDER,
-    component,
+    order: spec.order,
+    component: spec.component,
   }
 }
+
+/** The six pages registered by this plugin, in sidebar order. */
+export const PERSONAL_PAGES = {
+  workspace: { id: 'personal', path: '/personal', labelKey: 'nav', order: 10 },
+  knowledge: { id: 'personal-knowledge', path: '/personal/knowledge', labelKey: 'navKnowledge', order: 11 },
+  skills: { id: 'personal-skills', path: '/personal/skills', labelKey: 'navSkills', order: 12 },
+  memory: { id: 'personal-memory', path: '/personal/memory', labelKey: 'navMemory', order: 13 },
+  assets: { id: 'personal-assets', path: '/personal/assets', labelKey: 'navAssets', order: 14 },
+  runtime: { id: 'personal-runtime', path: '/personal/runtime', labelKey: 'navRuntime', order: 15 },
+} as const satisfies Record<string, Omit<PersonalPageSpec, 'component'>>
 
 /**
  * Resolve browser storage lazily; called only from component effects.
@@ -140,20 +189,48 @@ function isAuthPrincipal(value: unknown): value is AuthPrincipal {
 }
 
 /**
- * Activate the personal workspace plugin: register its dictionaries and page.
+ * Activate the personal workspace plugin: register its dictionaries and pages.
  * @param ctx - Client root context.
  */
 export function apply(ctx: ClientContext): void {
   const host = ctx as unknown as PersonalWorkspaceHost
   const t = host.locale.bind(PERSONAL_LOCALE_NAMESPACE)
-  const page = createPersonalPageDescriptor(createPersonalWorkspacePage({
-    remote: host.remote,
-    sessions: host.sessions,
-    t,
-    storage: browserStorage,
-    readPrincipal: createPrincipalReader(ctx),
-  }))
+  const principal = createPrincipalReader(ctx)
+  const pages: PortalPageDescriptor[] = [
+    createPersonalPageDescriptor({
+      ...PERSONAL_PAGES.workspace,
+      component: createPersonalWorkspacePage({
+        remote: host.remote,
+        sessions: host.sessions,
+        t,
+        storage: browserStorage,
+        readPrincipal: principal,
+      }),
+    }),
+    createPersonalPageDescriptor({
+      ...PERSONAL_PAGES.knowledge,
+      component: createKnowledgePage({ storage: browserStorage, t }),
+    }),
+    createPersonalPageDescriptor({
+      ...PERSONAL_PAGES.skills,
+      component: createSkillsPage({ remote: host.remote, sessions: host.sessions, t }),
+    }),
+    createPersonalPageDescriptor({
+      ...PERSONAL_PAGES.memory,
+      component: createMemoryPage({ storage: browserStorage, t }),
+    }),
+    createPersonalPageDescriptor({
+      ...PERSONAL_PAGES.assets,
+      component: createAssetsPage({ storage: browserStorage, t }),
+    }),
+    createPersonalPageDescriptor({
+      ...PERSONAL_PAGES.runtime,
+      component: createRuntimePage({ storage: browserStorage, t }),
+    }),
+  ]
 
   ctx.effect(() => host.locale.register(PERSONAL_LOCALE_NAMESPACE, { zh, en }), 'personal-workspace: dictionaries')
-  ctx.effect(() => host.portalNav.register(page), 'personal-workspace: page')
+  for (const page of pages) {
+    ctx.effect(() => host.portalNav.register(page), `personal-workspace: page ${page.id}`)
+  }
 }
