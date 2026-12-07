@@ -1,0 +1,35 @@
+/*
+ * V6 skin surface details that theme tokens cannot express.
+ *
+ * Every rule is scoped to the official sidebar subtree, whose scope root is the
+ * renderer's slot anchor `[data-slot="sidebar"]` — present whichever plugin
+ * occupies the slot. Redefining the alias custom properties there cascades only
+ * inside the sidebar, so the light-on-indigo text never leaks into the
+ * white-background surfaces (conversation, dialogs, panels).
+ *
+ * The palette itself (canvas, sidebar gradient, hairlines, accents, radii)
+ * lives in `v6-skin.ts` and is applied through the official theme service.
+ */
+
+[data-slot='sidebar'] {
+  /* Light-on-indigo text and translucent-white row states. */
+  --dsw-alias-label-primary: #edf3ff;
+  --dsw-alias-label-secondary: #d7e4ffcc;
+  --dsw-alias-label-tertiary: #d7e4ffa6;
+  --dsw-alias-label-caption: #d7e4ff99;
+  --dsw-alias-interactive-bg-hover: #ffffff25;
+  /* Quieter scrollbars over the indigo fill. */
+  --dsw-alias-scrollbar-bg-l2: #ffffff40;
+  --dsw-alias-scrollbar-hover-l2: #ffffff73;
+}
+
+/*
+ * The official brand row pins its name to a single 24px line. Relax that box so
+ * the portal's two-line brand (product name plus subtitle) fits without being
+ * clipped by the row's fixed height.
+ */
+[data-slot='sidebar'] :has(> [data-slot='sidebar.brand.name']) {
+  height: auto;
+  min-height: 24px;
+  line-height: 1.25;
+}

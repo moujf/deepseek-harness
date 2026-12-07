@@ -1,0 +1,28 @@
+/*
+ * The two-line portal brand rendered inside the official `sidebar.brand.name`
+ * slot: the configured product name over its fixed subtitle.
+ */
+
+.brand {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.name {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.subtitle {
+  color: #d7e4ff;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.3;
+  white-space: nowrap;
+}

@@ -26,6 +26,7 @@
         "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-sidebar",
         "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-theme",
         "@nanxiaoning/dsh-client-ui-enterprise-auth"
       ]
     }
@@ -51,6 +52,7 @@
     "@deepseek-ai/dsh-client-ui-layout": "workspace:*",
     "@deepseek-ai/dsh-client-ui-sidebar": "workspace:*",
     "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-theme": "workspace:*",
     "@nanxiaoning/dsh-client-ui-enterprise-auth": "workspace:*",
     "@nanxiaoning/dsh-portal-contract": "workspace:~"
   }

@@ -13,5 +13,6 @@ describe('portal shell skeleton', () => {
     expect(inject).toContain('slots')
     expect(inject).toContain('layout')
     expect(inject).toContain('portalAuth')
+    expect(inject).toContain('theme')
   })
 })

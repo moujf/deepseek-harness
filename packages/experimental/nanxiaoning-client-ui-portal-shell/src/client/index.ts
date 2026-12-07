@@ -11,10 +11,12 @@ import { createPortalNav } from './nav.ts'
 import type { PortalLayoutLike } from './nav.ts'
 import { bindPortalShell, bindStatusPages, installHashRouter } from './shell.ts'
 import type { PortalHashRouterHandle, PortalShellAuthLike, PortalShellHost, PortalLocaleLike, PortalSlotsLike } from './shell.ts'
+import { V6_TOKEN_SOURCE, V6_TOKENS, readThemeFace } from './v6-skin.ts'
 import type { PortalShellConfigRefs } from './types.ts'
+import './nanxiaoning-v6.css'
 
 /** Services this plugin requires before activation. */
-export const inject = ['slots', 'locale', 'layout', 'portalAuth'] as const
+export const inject = ['slots', 'locale', 'layout', 'portalAuth', 'theme'] as const
 
 /** Fallback brand when the Host sends no value. */
 const DEFAULT_PRODUCT_NAME = '南小宁'
@@ -87,19 +89,30 @@ export function apply(ctx: ClientContext, config?: PortalShellConfigRefs): void 
       binding.rebuild()
     }
 
+    // Apply the V6 palette through the official theme service when present; a
+    // host without it still activates the shell with official styling.
+    const theme = readThemeFace(ctx)
+    const disposeSkin = theme === undefined
+      ? () => {}
+      : theme.overrideTokens(V6_TOKEN_SOURCE, V6_TOKENS)
+
     const disposeProvide = ctx.reflect.provide('portalNav', nav)
 
     return () => {
+      disposeSkin()
       router.dispose()
       binding.dispose()
       status.dispose()
       nav.dispose()
       void disposeProvide()
     }
-  }, 'portal-shell: portalNav, slots, hash routing')
+  }, 'portal-shell: portalNav, slots, hash routing, v6 skin')
 }
 
-export { PlaceholderPage } from './components.tsx'
+export { PlaceholderPage, BrandName, BRAND_SUBTITLE } from './components.tsx'
+export type { BrandNameProps } from './components.tsx'
+export { V6_SIDEBAR_FILL, V6_TOKEN_SOURCE, V6_TOKENS, readThemeFace } from './v6-skin.ts'
+export type { ThemeTokenFace, V6TokenModes, V6TokenOverrides } from './v6-skin.ts'
 export { createPortalNav, panelIdOf } from './nav.ts'
 export type { PortalNavController, PortalNavOptions } from './nav.ts'
 export { FORBIDDEN_PATH, NOT_FOUND_PATH, parseHashRoute, resolveRoute } from './routing.ts'

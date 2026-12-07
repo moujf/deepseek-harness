@@ -12,6 +12,7 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { createElement } from 'react'
 import type { PortalPageDescriptor, PortalPageProps } from '@nanxiaoning/dsh-portal-contract/types'
+import css from './BrandName.module.css'
 
 /** Props supplied to the sidebar brand occupant. */
 export interface BrandNameProps {
@@ -19,13 +20,22 @@ export interface BrandNameProps {
   readonly productName: string
 }
 
+/** Fixed second line of the sidebar brand, from the V6 reference. */
+export const BRAND_SUBTITLE = '经办智能门户'
+
 /**
- * Render the configured product name in `sidebar.brand.name`.
+ * Render the configured product name over its subtitle in
+ * `sidebar.brand.name`, matching the reference prototype's two-line brand.
  * @param props - product name.
- * @returns the brand text.
+ * @returns the brand block.
  */
 export function BrandName({ productName }: BrandNameProps): ReactNode {
-  return createElement('span', { 'data-portal-brand': productName }, productName)
+  return createElement(
+    'span',
+    { 'data-portal-brand': productName, className: css.brand },
+    createElement('b', { className: css.name }, productName),
+    createElement('small', { className: css.subtitle }, BRAND_SUBTITLE),
+  )
 }
 
 /** Props supplied to one `sidebar.panellist` icon. */

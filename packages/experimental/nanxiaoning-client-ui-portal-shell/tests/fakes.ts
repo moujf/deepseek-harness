@@ -13,6 +13,7 @@ import type {
 } from '@nanxiaoning/dsh-portal-contract/types'
 import type { PortalAuthLike, PortalLayoutLike } from '../src/client/nav.ts'
 import type { PortalLocaleLike, PortalSlotsLike } from '../src/client/shell.ts'
+import type { ThemeTokenFace } from '../src/client/v6-skin.ts'
 
 /** One recorded slot registration. */
 export interface FakeRegistration {
@@ -47,6 +48,44 @@ export function createSlots(): FakeSlots {
         return registrations
           .filter(record => record.options.name === key)
           .map(record => ({ options: { key: record.options.key as string | undefined, id: record.options.id as string | undefined } }))
+      },
+    },
+  }
+}
+
+/** One recorded theme-token override, in call order. */
+export interface FakeTokenOverride {
+  readonly source: string
+  readonly tokens: unknown
+}
+
+/** Fake theme service with an inspectable override ledger. */
+export interface FakeTheme {
+  readonly theme: ThemeTokenFace
+  readonly overrides: FakeTokenOverride[]
+  /** Number of times a returned disposer actually ran. */
+  disposals(): number
+}
+
+/**
+ * Create a fake theme service recording every token override.
+ * @returns the face and its ledger.
+ */
+export function createTheme(): FakeTheme {
+  const overrides: FakeTokenOverride[] = []
+  let disposals = 0
+  return {
+    overrides,
+    disposals: () => disposals,
+    theme: {
+      overrideTokens(source, tokens) {
+        const record: FakeTokenOverride = { source, tokens }
+        overrides.push(record)
+        return () => {
+          const index = overrides.indexOf(record)
+          if (index !== -1) overrides.splice(index, 1)
+          disposals += 1
+        }
       },
     },
   }
