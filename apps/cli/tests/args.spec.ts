@@ -147,6 +147,26 @@ describe('parseDshArgs', () => {
     expect(exitCode(['plugin', '--profile', profile, 'add', 'example-plugin'])).toBe(1)
   })
 
+  it('routes the import subcommand for the infcode source', () => {
+    expect(parse(['import', 'infcode'])).toEqual({ mode: 'import', source: 'infcode', dryRun: false })
+    expect(parse(['import', 'infcode', '--db', 'C:\\db.sqlite']))
+      .toEqual({ mode: 'import', source: 'infcode', db: 'C:\\db.sqlite', dryRun: false })
+    expect(parse(['import', 'infcode', '--dry-run']))
+      .toEqual({ mode: 'import', source: 'infcode', dryRun: true })
+    // An unknown source and an empty --db value are refused.
+    expect(exitCode(['import', 'codex'])).toBe(1)
+    expect(exitCode(['import', 'infcode', '--db='])).toBe(1)
+    expect(exitCode(['import'])).toBe(1)
+  })
+
+  it('reserves leading import for the importer and still allows a profile named import', () => {
+    expect(parse(['import', 'infcode'])).toMatchObject({ mode: 'import' })
+    expect(exitCode(['import'])).toBe(1)
+    // `infcode` is not a command, so it resolves as a profile name.
+    expect(parse(['infcode'])).toMatchObject({ mode: 'profile', profile: 'infcode' })
+    expect(parse(['--profile', 'import'])).toMatchObject({ mode: 'profile', profile: 'import' })
+  })
+
   it.each([
     ['desktop'], ['--profile', 'Desktop'],
     ['desktop', '--dump-config'], ['DESKTOP', '--dump-default-config'],

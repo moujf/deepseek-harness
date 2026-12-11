@@ -57,8 +57,19 @@ interface PluginInvocation {
   args: string[]
 }
 
+/** Import external-tool conversations as stored Sessions. */
+interface ImportInvocation {
+  mode: 'import'
+  /** The import source; `infcode` is the only one today. */
+  source: string
+  /** infcode database path; undefined uses the default `~/.infcode/infcode-vscode.db`. */
+  db?: string | undefined
+  /** Convert and validate without writing any log. */
+  dryRun?: boolean | undefined
+}
+
 /** The resolved `dsh` invocation. Help, version, and errors exit inside {@link parseDshArgs}. */
-export type DshInvocation = ProfileInvocation | DumpConfigInvocation | DumpConfigSchemaInvocation | PluginInvocation
+export type DshInvocation = ProfileInvocation | DumpConfigInvocation | DumpConfigSchemaInvocation | PluginInvocation | ImportInvocation
 
 /** Launcher flags for profile boot and configuration dumps. */
 interface BootOptions {
@@ -97,6 +108,8 @@ Examples:
   dsh tui --resume <session>                arguments after the launcher flags reach the app
   dsh web --help                            the web app's own flags and help
   dsh plugin --profile tui add <package>    install a plugin into the tui profile
+  dsh import infcode                        import every infcode (VSCode extension) session
+  dsh import infcode --dry-run              convert and validate them without writing
 `
 
 /**
@@ -152,7 +165,7 @@ export function parseDshArgs(argv: readonly string[], version: string, manageDes
   program
     .name('dsh')
     .version(version, '-V, --version', 'output the version number')
-    .usage('[--profile] <name> [options] [app-args...]\n       dsh plugin --profile <name> <pnpm-args...>')
+    .usage('[--profile] <name> [options] [app-args...]\n       dsh plugin --profile <name> <pnpm-args...>\n       dsh import infcode [--db <path>] [--dry-run]')
     .description('dsh: boot a DeepSeek Harness profile — an ordered stack of plugin-bundle patch layers under your own overrides.')
     .addHelpText('after', HELP_EXAMPLES)
     .exitOverride()
@@ -202,8 +215,22 @@ export function parseDshArgs(argv: readonly string[], version: string, manageDes
       })
   }
 
+  if (first === 'import') {
+    const importCommand = program.command('import').description('import external-tool conversations as stored Sessions')
+    importCommand
+      .helpOption('-h, --help', 'show this help')
+      .argument('<source>', 'the conversation source (infcode)')
+      .option('--db <path>', 'source database path (default: ~/.infcode/infcode-vscode.db)')
+      .option('--dry-run', 'convert and validate without writing any log')
+      .action((source: string, options: { db?: string; dryRun?: boolean }) => {
+        if (source !== 'infcode') importCommand.error(`error: unknown import source ${JSON.stringify(source)} (supported: infcode)`)
+        if (options.db === '') importCommand.error('error: --db needs a path')
+        resolved = { mode: 'import', source, ...(options.db === undefined ? {} : { db: options.db }), dryRun: options.dryRun === true }
+      })
+  }
+
   try {
-    const expanded = first !== undefined && !first.startsWith('-') && first !== 'plugin'
+    const expanded = first !== undefined && !first.startsWith('-') && first !== 'plugin' && first !== 'import'
       ? ['--profile', ...argv]
       : argv
     program.parse(expanded, { from: 'user' })

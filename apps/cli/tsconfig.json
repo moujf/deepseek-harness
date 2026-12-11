@@ -79,6 +79,30 @@
     },
     {
       "path": "../../packages/util/atomic-write"
+    },
+    {
+      "path": "../../packages/session/session-persistence-jsonl"
+    },
+    {
+      "path": "../../packages/experimental/infcode-import"
+    },
+    {
+      "path": "../../packages/session/session-projection"
+    },
+    {
+      "path": "../../packages/session/session-projection-cache"
+    },
+    {
+      "path": "../../packages/session/session-title"
+    },
+    {
+      "path": "../../packages/storage/storage"
+    },
+    {
+      "path": "../../packages/storage/storage-json"
+    },
+    {
+      "path": "../../packages/storage/storage-domain"
     }
   ]
 }
