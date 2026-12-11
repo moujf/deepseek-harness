@@ -114,10 +114,42 @@ export interface SkillsFace {
   list(request: { readonly sessionId: string }, signal?: AbortSignal): Promise<RemoteResultLike<SkillListValueLike>>
 }
 
+/** One editable personal skill managed by the Host `personalSkills` service. */
+export interface PersonalSkillEntryLike {
+  readonly name: string
+  readonly path: string
+  readonly description: string
+  readonly whenToUse?: string
+  readonly body: string
+  readonly enabled: boolean
+  readonly version: number
+}
+
+/** The `personalSkills` Remote methods the page calls. */
+export interface PersonalSkillsFace {
+  list(token: string): Promise<RemoteResultLike<readonly PersonalSkillEntryLike[]>>
+  read(token: string, name: string): Promise<RemoteResultLike<PersonalSkillEntryLike>>
+  save(
+    token: string,
+    input: {
+      readonly name: string
+      readonly description: string
+      readonly whenToUse?: string
+      readonly body: string
+      readonly expectedVersion?: number
+    },
+  ): Promise<RemoteResultLike<PersonalSkillEntryLike>>
+  disable(token: string, name: string): Promise<RemoteResultLike<PersonalSkillEntryLike>>
+  enable(token: string, name: string): Promise<RemoteResultLike<PersonalSkillEntryLike>>
+  delete(token: string, name: string): Promise<RemoteResultLike<boolean>>
+}
+
 /** The Remote namespaces the page consumes. */
 export interface PersonalWorkspaceRemote {
   readonly workspaceFiles: WorkspaceFilesFace
   readonly skills: SkillsFace
+  /** Personal skill management service, when the Host plugin is loaded. */
+  readonly personalSkills?: PersonalSkillsFace
 }
 
 /** Locale face used by `apply` to register and bind the page namespace. */
@@ -126,9 +158,11 @@ export interface LocaleFace {
   bind(namespace: string): PersonalTranslate
 }
 
-/** Page registry face used by `apply`. */
+/** Page registry face used by `apply`; the skills page also opens pages. */
 export interface PortalNavFace {
   register(page: PortalPageDescriptor): () => void
+  /** Open one registered page by id; false when absent or not visible. */
+  open(pageId: string): boolean
 }
 
 /** The live Client context narrowed to the services this package consumes. */
@@ -148,4 +182,28 @@ export interface PersonalWorkspaceDeps {
   readonly storage: () => StorageLike | undefined
   /** Optional display-only principal from `ctx.portalAuth`. */
   readonly readPrincipal: () => AuthPrincipal | undefined
+}
+
+/** Structural view of the workspace session starter the skills page uses. */
+export interface StartSessionFace {
+  /**
+   * Start one session with an optional pre-filled draft prompt; the workspace
+   * falls back to the current or recent workspace when the id is omitted.
+   */
+  startSession(workspaceId?: string, options?: { readonly prompt?: string; readonly clearPreviousDraft?: boolean }): void
+}
+
+/** Dependencies captured by the skills page component factory. */
+export interface SkillsPageDeps {
+  readonly remote: PersonalWorkspaceRemote
+  readonly sessions: SessionsFace
+  readonly t: PersonalTranslate
+  /** Remote skill management face from `ctx.remote.personalSkills`. */
+  readonly personalSkills: PersonalSkillsFace
+  /** Portal session token reader from `ctx.portalAuth`. */
+  readonly readToken: () => string | undefined
+  /** Page navigation used by the test-run jump. */
+  readonly openPage: (pageId: string) => boolean
+  /** Session starter that also pre-fills the assistant input, when available. */
+  readonly startSession?: StartSessionFace
 }

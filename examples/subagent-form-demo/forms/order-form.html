@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>定制开发需求收集</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 520px; margin: 40px auto; padding: 0 16px; color: #222; }
+  label { display: block; margin: 16px 0 4px; font-weight: 600; }
+  input, select, textarea { width: 100%; padding: 8px; box-sizing: border-box; font-size: 14px; }
+  button { margin-top: 20px; padding: 10px 28px; font-size: 15px; cursor: pointer; }
+  #done { display: none; color: #080; margin-top: 16px; font-weight: 600; }
+</style>
+</head>
+<body>
+<h2>定制开发需求收集</h2>
+<p>由子 agent 生成的表单，提交后会写入工作区并回传给子 agent。</p>
+<form onsubmit="return submitForm(event)">
+  <label>姓名<input name="name" required></label>
+  <label>邮箱<input name="email" type="email" required></label>
+  <label>预算<select name="budget"><option>1万以内</option><option>1-5万</option><option>5万以上</option></select></label>
+  <label>需求描述<textarea name="requirement" rows="5" required></textarea></label>
+  <button type="submit">提交</button>
+  <div id="done">✅ 已收到提交。请回到对话里告诉 agent：“表单已提交”。</div>
+</form>
+<script>
+async function submitForm(event) {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(event.target));
+  const response = await fetch('/submit/order-form', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) { alert('提交失败：' + response.status); return false; }
+  document.getElementById('done').style.display = 'block';
+  event.target.querySelector('button').disabled = true;
+  return false;
+}
+</script>
+</body>
+</html>

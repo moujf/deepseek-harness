@@ -10,6 +10,7 @@
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { AuthPrincipal, PortalPageDescriptor } from '@nanxiaoning/dsh-portal-contract/types'
+import personalSkillsRemote from '@nanxiaoning/dsh-personal-skills/remote'
 import { createPersonalWorkspacePage } from './WorkspacePage.tsx'
 import { createKnowledgePage } from './KnowledgePage.tsx'
 import { createSkillsPage } from './SkillsPage.tsx'
@@ -18,15 +19,25 @@ import { createAssetsPage } from './AssetsPage.tsx'
 import { createRuntimePage } from './RuntimePage.tsx'
 import { PERSONAL_LOCALE_NAMESPACE, en, zh, type PersonalLocaleKey } from './locales.ts'
 import type { StorageLike } from './personal-store.ts'
-import type { PersonalWorkspaceHost } from './types.ts'
+import type {
+  PersonalSkillEntryLike,
+  PersonalSkillsFace,
+  PersonalWorkspaceHost,
+  RemoteResultLike,
+  StartSessionFace,
+} from './types.ts'
 
 export type {
   PersonalWorkspaceDeps,
   PersonalWorkspaceRemote,
+  PersonalSkillsFace,
+  PersonalSkillEntryLike,
   SessionsFace,
   SessionListSnapshotLike,
   SessionSummaryLike,
+  StartSessionFace,
 } from './types.ts'
+export { SKILL_NAME_PATTERN, splitSkillFile, renderSkillFile, type SkillDraft } from './skill-form.ts'
 export type { PersonalWorkspacePageProps } from './WorkspacePage.tsx'
 export { PersonalWorkspaceContent, createPersonalWorkspacePage } from './WorkspacePage.tsx'
 export {
@@ -148,6 +159,7 @@ export function browserStorage(): StorageLike | undefined {
 /** Structural view of the optional portal auth service. */
 interface OptionalPortalAuth {
   principal(): unknown
+  token(): unknown
 }
 
 /** Structural view of `ctx.get` without importing the official service map. */
@@ -189,48 +201,161 @@ function isAuthPrincipal(value: unknown): value is AuthPrincipal {
 }
 
 /**
- * Activate the personal workspace plugin: register its dictionaries and pages.
+ * Read the optional session token through `ctx.portalAuth` without requiring
+ * the service. Missing or malformed services yield undefined.
+ * @param ctx - client root context.
+ * @returns a reader for the current token.
+ */
+export function createTokenReader(ctx: ClientContext): () => string | undefined {
+  const lookup = ctx as unknown as ServiceLookup
+  return () => {
+    let candidate: unknown
+    try {
+      candidate = lookup.get('portalAuth', false)
+    } catch {
+      return undefined
+    }
+    if (typeof candidate !== 'object' || candidate === null) return undefined
+    const token = (candidate as Partial<OptionalPortalAuth>).token
+    if (typeof token !== 'function') return undefined
+    const value: unknown = token.call(candidate)
+    return typeof value === 'string' && value !== '' ? value : undefined
+  }
+}
+
+/** Structural view of the official workspace navigation service. */
+interface OptionalUiWorkspace {
+  startSession(workspaceId?: string, options?: { readonly prompt?: string; readonly clearPreviousDraft?: boolean }): void
+}
+
+/**
+ * Read the optional `ctx.uiWorkspace` session starter. Missing or malformed
+ * services yield undefined and the skills page degrades to navigation only.
+ * @param ctx - client root context.
+ * @returns the starter face, or undefined.
+ */
+export function readSessionStarter(ctx: ClientContext): StartSessionFace | undefined {
+  const lookup = ctx as unknown as ServiceLookup
+  let candidate: unknown
+  try {
+    candidate = lookup.get('uiWorkspace', false)
+  } catch {
+    return undefined
+  }
+  if (typeof candidate !== 'object' || candidate === null) return undefined
+  const startSession = (candidate as Partial<OptionalUiWorkspace>).startSession
+  if (typeof startSession !== 'function') return undefined
+  return { startSession: (workspaceId, options) => { startSession.call(candidate, workspaceId, options) } }
+}
+
+/** Failure value returned by every management call when the Host service is absent. */
+const offlineFailure = {
+  ok: false as const,
+  error: { code: 'gateway/internal', message: 'the personal skill service is not available' },
+}
+
+/** Pre-built offline results for each call shape. */
+const offlineListValue: RemoteResultLike<readonly PersonalSkillEntryLike[]> = offlineFailure
+const offlineRecord: RemoteResultLike<PersonalSkillEntryLike> = offlineFailure
+const offlineBoolean: RemoteResultLike<boolean> = offlineFailure
+
+/**
+ * Build a face whose calls all fail, for compositions without the Host
+ * `personalSkills` plugin; the page then stays a read-only catalog.
+ * @returns the inert management face.
+ */
+function offlinePersonalSkills(): PersonalSkillsFace {
+  return {
+    list: () => Promise.resolve(offlineListValue),
+    read: () => Promise.resolve(offlineRecord),
+    save: () => Promise.resolve(offlineRecord),
+    disable: () => Promise.resolve(offlineRecord),
+    enable: () => Promise.resolve(offlineRecord),
+    delete: () => Promise.resolve(offlineBoolean),
+  }
+}
+
+/** Read the generated namespace from a context whose service type is erased. */
+function personalRemote(ctx: ClientContext): { $mount(contribution: unknown): Promise<unknown> } {
+  return (ctx as unknown as { remote: { $mount(contribution: unknown): Promise<unknown> } }).remote
+}
+
+/**
+ * `ctx.inject` is contributed by Cordis' registry augmentation; this project's
+ * fixed tsconfig loads that module through a different declaration identity,
+ * so the method is declared structurally here while the runtime call is the
+ * real one.
+ */
+interface InjectingContext {
+  inject(dependencies: readonly string[], callback: (scope: ClientContext) => void): unknown
+}
+
+/**
+ * Activate the personal workspace plugin: mount the `personalSkills` Remote
+ * namespace, then register its dictionaries and pages.
+ *
+ * The namespace does not exist until this contribution is mounted, so the
+ * inject array deliberately omits `remote.personalSkills` (a static entry
+ * would wait for the service this plugin itself provides); the pages are
+ * registered in a dynamically injected scope instead, matching the
+ * enterprise-auth pattern.
+ *
  * @param ctx - Client root context.
  */
-export function apply(ctx: ClientContext): void {
-  const host = ctx as unknown as PersonalWorkspaceHost
-  const t = host.locale.bind(PERSONAL_LOCALE_NAMESPACE)
-  const principal = createPrincipalReader(ctx)
-  const pages: PortalPageDescriptor[] = [
-    createPersonalPageDescriptor({
-      ...PERSONAL_PAGES.workspace,
-      component: createPersonalWorkspacePage({
-        remote: host.remote,
-        sessions: host.sessions,
-        t,
-        storage: browserStorage,
-        readPrincipal: principal,
-      }),
-    }),
-    createPersonalPageDescriptor({
-      ...PERSONAL_PAGES.knowledge,
-      component: createKnowledgePage({ storage: browserStorage, t }),
-    }),
-    createPersonalPageDescriptor({
-      ...PERSONAL_PAGES.skills,
-      component: createSkillsPage({ remote: host.remote, sessions: host.sessions, t }),
-    }),
-    createPersonalPageDescriptor({
-      ...PERSONAL_PAGES.memory,
-      component: createMemoryPage({ storage: browserStorage, t }),
-    }),
-    createPersonalPageDescriptor({
-      ...PERSONAL_PAGES.assets,
-      component: createAssetsPage({ storage: browserStorage, t }),
-    }),
-    createPersonalPageDescriptor({
-      ...PERSONAL_PAGES.runtime,
-      component: createRuntimePage({ storage: browserStorage, t }),
-    }),
-  ]
+export async function apply(ctx: ClientContext): Promise<void> {
+  await personalRemote(ctx).$mount(personalSkillsRemote)
 
-  ctx.effect(() => host.locale.register(PERSONAL_LOCALE_NAMESPACE, { zh, en }), 'personal-workspace: dictionaries')
-  for (const page of pages) {
-    ctx.effect(() => host.portalNav.register(page), `personal-workspace: page ${page.id}`)
-  }
+  const injecting = ctx as unknown as InjectingContext
+  injecting.inject(['remote.personalSkills'], (scope) => {
+    const host = scope as unknown as PersonalWorkspaceHost
+    const t = host.locale.bind(PERSONAL_LOCALE_NAMESPACE)
+    const principal = createPrincipalReader(scope)
+    const token = createTokenReader(scope)
+    const startSession = readSessionStarter(scope)
+    const pages: PortalPageDescriptor[] = [
+      createPersonalPageDescriptor({
+        ...PERSONAL_PAGES.workspace,
+        component: createPersonalWorkspacePage({
+          remote: host.remote,
+          sessions: host.sessions,
+          t,
+          storage: browserStorage,
+          readPrincipal: principal,
+        }),
+      }),
+      createPersonalPageDescriptor({
+        ...PERSONAL_PAGES.knowledge,
+        component: createKnowledgePage({ storage: browserStorage, t }),
+      }),
+      createPersonalPageDescriptor({
+        ...PERSONAL_PAGES.skills,
+        component: createSkillsPage({
+          remote: host.remote,
+          sessions: host.sessions,
+          t,
+          personalSkills: host.remote.personalSkills ?? offlinePersonalSkills(),
+          readToken: token,
+          openPage: pageId => host.portalNav.open(pageId),
+          ...(startSession === undefined ? {} : { startSession }),
+        }),
+      }),
+      createPersonalPageDescriptor({
+        ...PERSONAL_PAGES.memory,
+        component: createMemoryPage({ storage: browserStorage, t }),
+      }),
+      createPersonalPageDescriptor({
+        ...PERSONAL_PAGES.assets,
+        component: createAssetsPage({ storage: browserStorage, t }),
+      }),
+      createPersonalPageDescriptor({
+        ...PERSONAL_PAGES.runtime,
+        component: createRuntimePage({ storage: browserStorage, t }),
+      }),
+    ]
+
+    scope.effect(() => host.locale.register(PERSONAL_LOCALE_NAMESPACE, { zh, en }), 'personal-workspace: dictionaries')
+    for (const page of pages) {
+      scope.effect(() => host.portalNav.register(page), `personal-workspace: page ${page.id}`)
+    }
+  })
 }

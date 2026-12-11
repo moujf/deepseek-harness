@@ -3,16 +3,24 @@
  *
  * `bindPortalShell` translates the visible page ledger into official
  * `main`/`sidebar.panellist` registrations and rebuilds them whenever the
- * principal's permissions change. `installHashRouter` turns `location.hash`
- * into `portalNav.open` calls with 403/404 fallbacks.
+ * principal's permissions change; each `main` panel renders inside the V6
+ * topbar frame. `bindPortalSidebar` shadows the official sidebar column with
+ * the portal sidebar. `installHashRouter` turns `location.hash` into
+ * `portalNav.open` calls with 403/404 fallbacks.
  *
  * @module @nanxiaoning/dsh-client-ui-portal-shell/client
  */
 
+import type { ComponentType } from 'react'
 import type { AuthPrincipal, PortalPageDescriptor } from '@nanxiaoning/dsh-portal-contract/types'
 import { AuthFooter, BrandName, ForbiddenPage, NotFoundPage, PortalMenuIcon } from './components.tsx'
 import type { PortalAuthLike, PortalLayoutLike, PortalNavController } from './nav.ts'
+import type { PortalNavSource } from './nav-source.ts'
+import { createPortalFrame } from './PortalFrame.tsx'
+import type { PortalFrameProps } from './PortalFrame.tsx'
+import { PortalSidebar } from './PortalSidebar.tsx'
 import { parseHashRoute, resolveRoute } from './routing.ts'
+import type { PortalTranslate } from './locales.ts'
 
 /** One fake-compatible slot registration. */
 export interface SlotEntryLike {
@@ -31,6 +39,13 @@ export interface PortalSlotsLike {
    * @returns the unregister function.
    */
   register(options: Record<string, unknown>, component: unknown): () => void
+  /**
+   * Install an effect for each declaration lifetime of a slot.
+   * @param key - declared slot key.
+   * @param callback - creates one disposer for the declaration lifetime.
+   * @returns the disposer for the wait and the active effect.
+   */
+  inject(key: string, callback: () => () => void): () => void
   /** Current entries for one slot key. */
   entries(key: string): readonly SlotEntryLike[]
 }
@@ -43,6 +58,13 @@ export interface PortalLocaleLike {
    * @returns a translate function that falls back to the key.
    */
   bind(namespace: string): (key: string, params?: Record<string, unknown>) => string
+  /**
+   * Register one namespace's dictionaries.
+   * @param namespace - locale namespace.
+   * @param dictionaries - translations keyed by locale.
+   * @returns the unregister function.
+   */
+  register(namespace: string, dictionaries: Readonly<Record<string, Readonly<Record<string, string>>>>): () => void
 }
 
 /** Auth face the shell needs, beyond the navigation subset. */
@@ -51,11 +73,17 @@ export interface PortalShellAuthLike extends PortalAuthLike {
   logout(): Promise<void>
 }
 
+/** Layout face the shell needs, beyond panel selection. */
+export interface PortalShellLayoutLike extends PortalLayoutLike {
+  /** Collapse or expand the sidebar column. */
+  toggleSidebar(): void
+}
+
 /** Faces the shell registers into. */
 export interface PortalShellHost {
   readonly slots: PortalSlotsLike
   readonly locale: PortalLocaleLike
-  readonly layout: PortalLayoutLike
+  readonly layout: PortalShellLayoutLike
   readonly auth: PortalShellAuthLike
 }
 
@@ -73,6 +101,10 @@ export interface PortalShellBindOptions {
   readonly productName: () => string
   /** Navigate to a portal path through the shell. */
   readonly navigate: (path: string) => void
+  /** Translate the shell's own `portal.v6` namespace. */
+  readonly t: PortalTranslate
+  /** Resolve one page's label in its own namespace. */
+  readonly labelOf: (page: PortalPageDescriptor) => string
 }
 
 /** Handle returned by {@link bindPortalShell}. */
@@ -115,6 +147,15 @@ function pageInjection(
 }
 
 /**
+ * Resolve one page's sidebar and breadcrumb label in its own namespace.
+ * @param host - shell faces.
+ * @returns the label resolver.
+ */
+export function createPageLabelResolver(host: PortalShellHost): (page: PortalPageDescriptor) => string {
+  return page => host.locale.bind(page.locale)(page.labelKey)
+}
+
+/**
  * Register the page's `main` panel.
  *
  * A descriptor without a component reuses an official panel, so no `main`
@@ -123,7 +164,7 @@ function pageInjection(
  * @param host - shell faces.
  * @param nav - navigation service.
  * @param page - visible page.
- * @param options - bind options carrying the navigate callback.
+ * @param options - bind options carrying the navigate callback and frame copy.
  * @returns the unregister function.
  */
 function registerMain(
@@ -138,7 +179,12 @@ function registerMain(
     inject: () => pageInjection(nav, host.auth, page, options.navigate),
   }
   if (page.slots !== undefined) registration.children = page.slots
-  return host.slots.register(registration, page.component)
+  const frame = createPortalFrame({
+    component: page.component as ComponentType<PortalFrameProps>,
+    t: options.t,
+    labelOf: options.labelOf,
+  })
+  return host.slots.register(registration, frame)
 }
 
 /**
@@ -153,7 +199,7 @@ function registerMenu(host: PortalShellHost, nav: PortalNavController, page: Por
   const onOpen = (): void => {
     nav.open(page.id)
   }
-  return host.slots.register({
+  return host.slots.inject('sidebar.panellist', () => host.slots.register({
     name: 'sidebar.panellist',
     // The official sidebar selects the row's id as the `main` panel key, so a
     // page that reuses an existing panel must register under that panel id.
@@ -162,11 +208,15 @@ function registerMenu(host: PortalShellHost, nav: PortalNavController, page: Por
     locale: page.locale,
     label: () => translate(page.labelKey),
     inject: () => ({ page, onOpen }),
-  }, PortalMenuIcon)
+  }, PortalMenuIcon))
 }
 
 /**
  * Bind the visible page ledger to official slots.
+ *
+ * Brand, menu, and account registrations wait for their official parent seat,
+ * because the V6 sidebar shadow removes those seats while it is installed.
+ *
  * @param host - shell faces.
  * @param nav - navigation service.
  * @param options - product name and navigate callbacks.
@@ -178,10 +228,14 @@ export function bindPortalShell(
   options: PortalShellBindOptions,
 ): PortalShellBinding {
   const pageDisposers: Array<() => void> = []
-  const disposeBrand = host.slots.register({
+  // The V6 sidebar takes over the `sidebar` seat and declares no children, so
+  // every official child seat below disappears while it is installed. Waiting
+  // for each declaration keeps this binding dormant instead of failing, and it
+  // installs automatically if the V6 sidebar is ever removed.
+  const disposeBrand = host.slots.inject('sidebar.brand.name', () => host.slots.register({
     name: 'sidebar.brand.name',
-    inject: () => ({ productName: options.productName() }),
-  }, BrandName)
+    inject: () => ({ productName: options.productName(), subtitle: options.t('brandSubtitle') }),
+  }, BrandName))
 
   const signature = (): string => nav.pages()
     .map(page => `${page.id}:${page.order}:${page.component === undefined ? 'panel' : 'main'}`)
@@ -195,7 +249,7 @@ export function bindPortalShell(
       const onLogout = (): void => {
         void host.auth.logout()
       }
-      pageDisposers.push(host.slots.register({
+      pageDisposers.push(host.slots.inject('sidebar.footer.action', () => host.slots.register({
         name: 'sidebar.footer.action',
         id: 'portal-auth',
         order: 100,
@@ -204,7 +258,7 @@ export function bindPortalShell(
           roles: principal.roles,
           onLogout,
         }),
-      }, AuthFooter))
+      }, AuthFooter)))
     }
     for (const page of nav.pages()) {
       pageDisposers.push(registerMenu(host, nav, page))
@@ -232,6 +286,53 @@ export function bindPortalShell(
   }
 }
 
+/** Options for {@link bindPortalSidebar}. */
+export interface PortalSidebarBindOptions {
+  /** Snapshot source the sidebar renders its menu from. */
+  readonly source: PortalNavSource
+  /** Translate the shell's own `portal.v6` namespace. */
+  readonly t: PortalTranslate
+  /** Resolve one page's label in its own namespace. */
+  readonly labelOf: (page: PortalPageDescriptor) => string
+  /** Read the current product name (synced Config). */
+  readonly productName: () => string
+  /** Navigate to a portal path through the shell. */
+  readonly navigate: (path: string) => void
+}
+
+/**
+ * Shadow the official sidebar column with the V6 portal sidebar.
+ *
+ * The registration waits for the official `sidebar` declaration and takes
+ * precedence at `priority: -1` without declaring any child seat, so the
+ * official entries stay in the ledger and return as soon as this disposer runs.
+ * While it is installed the official workspace browser and settings seats are
+ * unreachable, because the column they belong to no longer renders.
+ *
+ * @param host - shell faces.
+ * @param options - nav source, copy, and navigation callbacks.
+ * @returns the function that restores the official sidebar.
+ */
+export function bindPortalSidebar(host: PortalShellHost, options: PortalSidebarBindOptions): () => void {
+  return host.slots.inject('sidebar', () => host.slots.register({
+    name: 'sidebar',
+    priority: -1,
+    inject: () => ({
+      source: options.source,
+      t: options.t,
+      labelOf: options.labelOf,
+      productName: options.productName(),
+      navigate: options.navigate,
+      onToggle: () => {
+        host.layout.toggleSidebar()
+      },
+      onLogout: () => {
+        void host.auth.logout()
+      },
+    }),
+  }, PortalSidebar))
+}
+
 /** Result of {@link bindStatusPages}. */
 export interface PortalStatusBinding {
   /**
@@ -246,11 +347,20 @@ export interface PortalStatusBinding {
 /**
  * Register the shell-owned 403/404 panels and expose the selector.
  * @param host - shell faces.
+ * @param t - translate function of the shell's own namespace.
  * @returns the status binding.
  */
-export function bindStatusPages(host: PortalShellHost): PortalStatusBinding {
-  const disposeForbidden = host.slots.register({ name: 'main', key: FORBIDDEN_PANEL }, ForbiddenPage)
-  const disposeNotFound = host.slots.register({ name: 'main', key: NOT_FOUND_PANEL }, NotFoundPage)
+export function bindStatusPages(host: PortalShellHost, t: PortalTranslate): PortalStatusBinding {
+  const disposeForbidden = host.slots.register({
+    name: 'main',
+    key: FORBIDDEN_PANEL,
+    inject: () => ({ t }),
+  }, ForbiddenPage)
+  const disposeNotFound = host.slots.register({
+    name: 'main',
+    key: NOT_FOUND_PANEL,
+    inject: () => ({ t }),
+  }, NotFoundPage)
   return {
     show(kind) {
       host.layout.selectPanel(kind === 'forbidden' ? FORBIDDEN_PANEL : NOT_FOUND_PANEL)
@@ -262,10 +372,20 @@ export function bindStatusPages(host: PortalShellHost): PortalStatusBinding {
   }
 }
 
+/** Browser window subset the hash router reads and writes. */
+export interface PortalHashWindowLike {
+  /** Current location; only `hash` is read and written. */
+  readonly location: { hash: string }
+  /** Subscribe to fragment changes. */
+  addEventListener(type: 'hashchange', listener: () => void): void
+  /** Drop a fragment-change listener. */
+  removeEventListener(type: 'hashchange', listener: () => void): void
+}
+
 /** Options for {@link installHashRouter}. */
 export interface PortalHashRouterOptions {
   /** Browser window carrying `location` and `hashchange`. */
-  readonly window: Window
+  readonly window: PortalHashWindowLike
   readonly nav: PortalNavController
   /** Default page id used when the hash carries no path. */
   readonly defaultPage: () => string

@@ -37,6 +37,7 @@
     "@nanxiaoning/dsh-client-ui-portal-shell": "workspace:*",
     "@nanxiaoning/dsh-portal-scaffold": "workspace:*",
     "@nanxiaoning/dsh-portal-task-cards": "workspace:*",
+    "@nanxiaoning/dsh-personal-skills": "workspace:*",
     "@nanxiaoning/dsh-agent-registry": "workspace:*",
     "@nanxiaoning/dsh-enterprise-auth": "workspace:*",
     "@nanxiaoning/dsh-mcp-governance": "workspace:*",

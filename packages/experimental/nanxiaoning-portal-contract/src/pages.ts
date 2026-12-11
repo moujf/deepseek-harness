@@ -7,7 +7,7 @@
  * @module @nanxiaoning/dsh-portal-contract/pages
  */
 
-import type { AuthPrincipal, Permission } from './roles.ts'
+import type { AuthPrincipal, Permission, RoleId } from './roles.ts'
 
 /** Sidebar grouping of a portal page. */
 export type PortalPageGroup = 'core' | 'personal' | 'public' | 'admin'
@@ -44,6 +44,8 @@ export interface PortalPageDescriptor {
   readonly icon?: unknown
   /** Required permission; omitted means visible to every authenticated user. */
   readonly permission?: Permission
+  /** Roles allowed to see the page; omitted means every authenticated user. */
+  readonly roles?: readonly RoleId[]
   /** Sort order inside its group. */
   readonly order: number
   /** Panel component; omitted means reuse the `panelId` panel. */

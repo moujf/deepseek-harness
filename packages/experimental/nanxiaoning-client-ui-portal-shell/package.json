@@ -54,6 +54,9 @@
     "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
     "@deepseek-ai/dsh-client-ui-theme": "workspace:*",
     "@nanxiaoning/dsh-client-ui-enterprise-auth": "workspace:*",
-    "@nanxiaoning/dsh-portal-contract": "workspace:~"
+    "@nanxiaoning/dsh-portal-contract": "workspace:~",
+    "@testing-library/react": "^16.3.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

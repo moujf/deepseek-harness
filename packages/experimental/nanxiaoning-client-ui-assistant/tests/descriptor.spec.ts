@@ -109,7 +109,7 @@ describe('assistant page and registration', () => {
       locale: PORTAL_ASSISTANT_NAMESPACE,
       labelKey: 'nav',
       permission: 'personal.use',
-      order: 0,
+      order: 3,
     })
     expect(page.component).toBeUndefined()
     expect('component' in page).toBe(false)

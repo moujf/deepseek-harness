@@ -715,6 +715,7 @@
     { "path": "./packages/experimental/nanxiaoning-bundle-portal" },
     { "path": "./packages/experimental/nanxiaoning-enterprise-auth" },
     { "path": "./packages/experimental/nanxiaoning-mcp-governance" },
+    { "path": "./packages/experimental/nanxiaoning-personal-skills" },
     { "path": "./packages/experimental/nanxiaoning-portal-contract" },
     { "path": "./packages/experimental/nanxiaoning-portal-scaffold" },
     { "path": "./packages/experimental/nanxiaoning-tool-catalog" }

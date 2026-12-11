@@ -12,29 +12,29 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { createElement } from 'react'
 import type { PortalPageDescriptor, PortalPageProps } from '@nanxiaoning/dsh-portal-contract/types'
+import type { PortalTranslate } from './locales.ts'
 import css from './BrandName.module.css'
 
 /** Props supplied to the sidebar brand occupant. */
 export interface BrandNameProps {
   /** Value of `config.productName`. */
   readonly productName: string
+  /** Second brand line, resolved from the `portal.v6` dictionary. */
+  readonly subtitle: string
 }
-
-/** Fixed second line of the sidebar brand, from the V6 reference. */
-export const BRAND_SUBTITLE = '经办智能门户'
 
 /**
  * Render the configured product name over its subtitle in
  * `sidebar.brand.name`, matching the reference prototype's two-line brand.
- * @param props - product name.
+ * @param props - product name and subtitle.
  * @returns the brand block.
  */
-export function BrandName({ productName }: BrandNameProps): ReactNode {
+export function BrandName({ productName, subtitle }: BrandNameProps): ReactNode {
   return createElement(
     'span',
     { 'data-portal-brand': productName, className: css.brand },
     createElement('b', { className: css.name }, productName),
-    createElement('small', { className: css.subtitle }, BRAND_SUBTITLE),
+    createElement('small', { className: css.subtitle }, subtitle),
   )
 }
 
@@ -108,6 +108,12 @@ export interface PortalStatusPageProps {
   readonly detail: string
 }
 
+/** Props supplied to one status route panel. */
+export interface StatusPageProps {
+  /** Namespace-bound translate function. */
+  readonly t: PortalTranslate
+}
+
 /**
  * Render a status panel for unknown or forbidden routes.
  * @param props - status title and detail.
@@ -124,18 +130,20 @@ export function PortalStatusPage({ title, detail }: PortalStatusPageProps): Reac
 
 /**
  * Render the 403 panel shown when the principal may not open a route.
+ * @param props - translator.
  * @returns the forbidden status page.
  */
-export function ForbiddenPage(): ReactNode {
-  return PortalStatusPage({ title: '403', detail: '无权访问此页面' })
+export function ForbiddenPage({ t }: StatusPageProps): ReactNode {
+  return PortalStatusPage({ title: t('statusForbiddenTitle'), detail: t('statusForbiddenDetail') })
 }
 
 /**
  * Render the 404 panel shown for an unknown route.
+ * @param props - translator.
  * @returns the not-found status page.
  */
-export function NotFoundPage(): ReactNode {
-  return PortalStatusPage({ title: '404', detail: '页面不存在' })
+export function NotFoundPage({ t }: StatusPageProps): ReactNode {
+  return PortalStatusPage({ title: t('statusNotFoundTitle'), detail: t('statusNotFoundDetail') })
 }
 
 /**

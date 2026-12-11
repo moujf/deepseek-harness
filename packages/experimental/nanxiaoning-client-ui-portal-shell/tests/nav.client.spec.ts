@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createPortalNav } from '../src/client/nav.ts'
-import { createAuth, createLayout, page, principal } from './fakes.ts'
+import { createPortalNav, panelIdOf } from '../src/client/nav.ts'
+import { createAuth, createLayout, page, principal } from './fakes.client.ts'
 
 const PERSONAL = ['personal.use'] as const
 const ADMIN = ['personal.use', 'admin.view'] as const
@@ -19,6 +19,18 @@ describe('portalNav registration', () => {
     off()
     off()
     expect(nav.pages()).toEqual([])
+  })
+
+  it('drops the current snapshot when the open page is removed', () => {
+    const layout = createLayout()
+    const { auth } = createAuth(principal(PERSONAL))
+    const nav = createPortalNav({ layout, auth })
+    const off = nav.register(page({ id: 'one', path: '/one' }))
+    expect(nav.open('one')).toBe(true)
+
+    off()
+
+    expect(nav.current()).toBeUndefined()
   })
 
   it('refuses duplicate page ids', () => {
@@ -43,13 +55,14 @@ describe('portalNav registration', () => {
 })
 
 describe('portalNav permission filtering', () => {
-  it('filters by page permission and the admin.view gate', () => {
+  it('filters by page permission, the admin.view gate, and page roles', () => {
     const layout = createLayout()
     const fake = createAuth(principal(PERSONAL))
     const nav = createPortalNav({ layout, auth: fake.auth })
     nav.register(page({ id: 'personal', path: '/personal', permission: 'personal.use', order: 10 }))
     nav.register(page({ id: 'agents', path: '/agents', permission: 'agent.read', order: 20 }))
     nav.register(page({ id: 'admin-agents', path: '/admin/agents', group: 'admin', order: 30 }))
+    nav.register(page({ id: 'governance', path: '/governance', group: 'admin', roles: ['it'], order: 40 }))
 
     expect(nav.pages().map(entry => entry.id)).toEqual(['personal'])
 
@@ -57,6 +70,9 @@ describe('portalNav permission filtering', () => {
     expect(nav.pages().map(entry => entry.id)).toEqual(['personal', 'agents'])
 
     fake.setPrincipal(principal([...ADMIN, 'agent.read'], ['it']))
+    expect(nav.pages().map(entry => entry.id)).toEqual(['personal', 'agents', 'admin-agents', 'governance'])
+
+    fake.setPrincipal(principal([...ADMIN, 'agent.read'], ['clerk']))
     expect(nav.pages().map(entry => entry.id)).toEqual(['personal', 'agents', 'admin-agents'])
   })
 
@@ -95,6 +111,9 @@ describe('portalNav open/current', () => {
     expect(nav.open('assistant', { tab: 'mine' })).toBe(true)
     expect(layout.calls).toEqual(['conversation'])
     expect(nav.current()).toEqual({ page: assistant, panelId: 'conversation', params: { tab: 'mine' } })
+
+    nav.clearCurrent()
+    expect(nav.current()).toBeUndefined()
   })
 
   it('defaults params and treats a throwing layout as a miss', () => {
@@ -121,12 +140,15 @@ describe('portalNav open/current', () => {
     const { auth } = createAuth(principal(PERSONAL))
     const nav = createPortalNav({ layout, auth })
     const listener = vi.fn()
-    nav.subscribe(listener)
+    const unsubscribe = nav.subscribe(listener)
 
     const off = nav.register(page({ id: 'personal', path: '/personal' }))
     nav.open('personal')
     off()
 
+    expect(listener).toHaveBeenCalledTimes(3)
+    unsubscribe()
+    nav.register(page({ id: 'second', path: '/second' }))
     expect(listener).toHaveBeenCalledTimes(3)
   })
 })
@@ -157,6 +179,19 @@ describe('portalNav permission changes', () => {
     expect(layout.calls.at(-1)).toBe('personal')
   })
 
+  it('keeps the current page while it stays visible', () => {
+    const layout = createLayout()
+    const fake = createAuth(principal(PERSONAL, ['it']))
+    const nav = createPortalNav({ layout, auth: fake.auth })
+    nav.register(page({ id: 'personal', path: '/personal', permission: 'personal.use' }))
+    expect(nav.open('personal')).toBe(true)
+
+    fake.setPrincipal(principal([...PERSONAL, 'agent.read'], ['review']))
+
+    expect(nav.current()?.page.id).toBe('personal')
+    expect(layout.calls).toEqual(['personal'])
+  })
+
   it('blocks with /403 when the last visible page disappears', () => {
     const layout = createLayout()
     const fake = createAuth(principal(['admin.view'], ['it']))
@@ -175,5 +210,65 @@ describe('portalNav permission changes', () => {
 
     expect(nav.current()).toBeUndefined()
     expect(blocked).toEqual(['/403'])
+  })
+
+  it('blocks silently when the host configured no blocked hook', () => {
+    const layout = createLayout()
+    const fake = createAuth(principal(['admin.view'], ['it']))
+    const nav = createPortalNav({ layout, auth: fake.auth })
+    nav.register(page({ id: 'admin', path: '/admin', group: 'admin' }))
+    expect(nav.open('admin')).toBe(true)
+
+    fake.setPrincipal(undefined)
+
+    expect(nav.current()).toBeUndefined()
+  })
+
+  it('blocks when the fallback page cannot be selected', () => {
+    const calls: string[] = []
+    const blocked: string[] = []
+    const fake = createAuth(principal(['admin.view'], ['it']))
+    const nav = createPortalNav({
+      layout: {
+        selectPanel(panelId) {
+          calls.push(panelId)
+          if (panelId === 'personal') throw new Error(`not registered: ${panelId}`)
+        },
+      },
+      auth: fake.auth,
+      onBlocked: (path) => {
+        blocked.push(path)
+      },
+    })
+    nav.register(page({ id: 'admin', path: '/admin', group: 'admin', order: 20 }))
+    nav.register(page({ id: 'personal', path: '/personal', order: 10 }))
+    expect(nav.open('admin')).toBe(true)
+
+    fake.setPrincipal(principal(PERSONAL, ['clerk']))
+
+    expect(calls).toEqual(['admin', 'personal'])
+    expect(blocked).toEqual(['/403'])
+    expect(nav.current()).toBeUndefined()
+  })
+})
+
+describe('portalNav lifecycle', () => {
+  it('resolves a page panel key', () => {
+    expect(panelIdOf(page({ id: 'personal', path: '/personal' }))).toBe('personal')
+    expect(panelIdOf(page({ id: 'assistant', path: '/assistant', panelId: 'conversation' }))).toBe('conversation')
+  })
+
+  it('drops listeners and the auth subscription on dispose', () => {
+    const layout = createLayout()
+    const fake = createAuth(principal(PERSONAL))
+    const nav = createPortalNav({ layout, auth: fake.auth })
+    const listener = vi.fn()
+    nav.subscribe(listener)
+
+    nav.dispose()
+    fake.setPrincipal(principal(ADMIN, ['it']))
+    nav.register(page({ id: 'personal', path: '/personal' }))
+
+    expect(listener).not.toHaveBeenCalled()
   })
 })

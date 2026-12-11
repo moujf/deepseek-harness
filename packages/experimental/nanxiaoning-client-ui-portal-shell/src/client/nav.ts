@@ -86,9 +86,11 @@ export function createPortalNav(options: PortalNavOptions): PortalNavController 
   }
 
   const isVisible = (page: PortalPageDescriptor): boolean => {
-    if (options.auth.principal() === undefined) return false
+    const principal = options.auth.principal()
+    if (principal === undefined) return false
     if (page.permission !== undefined && !options.auth.can(page.permission)) return false
     if (page.group === 'admin' && !options.auth.can('admin.view')) return false
+    if (page.roles !== undefined && !page.roles.some(role => principal.roles.includes(role))) return false
     return true
   }
 
@@ -138,9 +140,7 @@ export function createPortalNav(options: PortalNavOptions): PortalNavController 
       return () => {
         if (removed) return
         removed = true
-        const index = registered.indexOf(page)
-        if (index === -1) return
-        registered.splice(index, 1)
+        registered.splice(registered.indexOf(page), 1)
         if (currentSnapshot?.page === page) currentSnapshot = undefined
         notify()
       }

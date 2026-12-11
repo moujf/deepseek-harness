@@ -1,0 +1,40 @@
+# Demo patch over the shipped headless profile: a continuable in-process
+# subagent loop with an HTML form round-trip, driven by a scripted mock LLM
+# (no API key needed). The base bundle already mounts the subagent seam, the
+# spawn/fork providers, tool-subagent, tool-subagent-control (send_message),
+# and session persistence — this patch only adds the demo plugins, retargets
+# the model route at the mock provider, and pins the workspace to $DSH_DEMO_DIR.
+
+- id: agent-default-model
+  config:
+    provider: mock
+    model: mock-form-agent
+
+# Workspace pin: both runs must resolve the same directory for --session-id
+# adoption to accept the recorded header cwd.
+- id: fs-sandbox
+  config:
+    cwd: !!js "process.env.DSH_DEMO_DIR ?? process.cwd()"
+
+- id: sandbox-policy
+  config:
+    mode: workspace-write
+    workspaceRoot: !!js "process.env.DSH_DEMO_DIR ?? process.cwd()"
+
+- id: session-persistence-jsonl
+  config:
+    root: !!js "(process.env.DSH_DEMO_DIR ?? process.cwd()) + '/.sessions'"
+
+# The title generator would call the mock adapter outside the script's shape.
+- id: session-title-llm
+  disabled: true
+
+- id: session-log-deepseek
+  disabled: true
+
+- insert:
+    - id: demo-mock-llm
+      name: './mock-llm.ts'
+
+    - id: demo-form-server
+      name: './form-server.ts'

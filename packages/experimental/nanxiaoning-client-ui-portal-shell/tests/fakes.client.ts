@@ -1,7 +1,6 @@
 /**
- * Shared fakes for the portal-shell unit suite. They implement only the
- * structural faces the shell consumes, so no official Client package (or
- * React tree) needs to load.
+ * Shared fakes for the portal-shell suite. They implement only the structural
+ * faces the shell consumes, so no official Client package needs to load.
  */
 
 import type {
@@ -11,8 +10,8 @@ import type {
   RoleId,
   UserId,
 } from '@nanxiaoning/dsh-portal-contract/types'
-import type { PortalAuthLike, PortalLayoutLike } from '../src/client/nav.ts'
-import type { PortalLocaleLike, PortalSlotsLike } from '../src/client/shell.ts'
+import type { PortalAuthLike } from '../src/client/nav.ts'
+import type { PortalHashWindowLike, PortalLocaleLike, PortalShellLayoutLike, PortalSlotsLike } from '../src/client/shell.ts'
 import type { ThemeTokenFace } from '../src/client/v6-skin.ts'
 
 /** One recorded slot registration. */
@@ -25,16 +24,21 @@ export interface FakeRegistration {
 export interface FakeSlots {
   readonly slots: PortalSlotsLike
   readonly registrations: FakeRegistration[]
+  /** Slot keys `inject` was called with, in call order. */
+  readonly injected: string[]
 }
 
 /**
- * Create a fake slot registry.
+ * Create a fake slot registry whose `inject` runs its callback at once, as an
+ * already-declared slot does.
  * @returns the face and its ledger.
  */
 export function createSlots(): FakeSlots {
   const registrations: FakeRegistration[] = []
+  const injected: string[] = []
   return {
     registrations,
+    injected,
     slots: {
       register(options, component) {
         const record: FakeRegistration = { options, component }
@@ -42,6 +46,13 @@ export function createSlots(): FakeSlots {
         return () => {
           const index = registrations.indexOf(record)
           if (index !== -1) registrations.splice(index, 1)
+        }
+      },
+      inject(key, callback) {
+        injected.push(key)
+        const disposeEffect = callback()
+        return () => {
+          disposeEffect()
         }
       },
       entries(key) {
@@ -91,9 +102,11 @@ export function createTheme(): FakeTheme {
   }
 }
 
-/** Fake layout recording every selected panel. */
-export interface FakeLayout extends PortalLayoutLike {
+/** Fake layout recording every selected panel and fold toggle. */
+export interface FakeLayout extends PortalShellLayoutLike {
   readonly calls: string[]
+  /** Number of fold/expand toggles requested so far. */
+  toggles(): number
 }
 
 /**
@@ -102,10 +115,15 @@ export interface FakeLayout extends PortalLayoutLike {
  */
 export function createLayout(): FakeLayout {
   const calls: string[] = []
+  let toggleCount = 0
   return {
     calls,
+    toggles: () => toggleCount,
     selectPanel(panelId) {
       calls.push(panelId)
+    },
+    toggleSidebar() {
+      toggleCount += 1
     },
   }
 }
@@ -149,9 +167,75 @@ export function createAuth(initial: AuthPrincipal | undefined): FakeAuth {
   }
 }
 
-/** Fake locale face resolving `namespace:key`. */
-export const fakeLocale: PortalLocaleLike = {
-  bind: namespace => key => `${namespace}:${key}`,
+/** One recorded dictionary registration. */
+export interface FakeDictionary {
+  readonly namespace: string
+  readonly dictionaries: Readonly<Record<string, Readonly<Record<string, string>>>>
+}
+
+/** Fake locale face resolving `namespace:key` and recording dictionaries. */
+export interface FakeLocale {
+  readonly locale: PortalLocaleLike
+  readonly dictionaries: FakeDictionary[]
+}
+
+/**
+ * Create a fake locale face.
+ * @returns the face and its dictionary ledger.
+ */
+export function createLocale(): FakeLocale {
+  const dictionaries: FakeDictionary[] = []
+  return {
+    dictionaries,
+    locale: {
+      bind: namespace => key => `${namespace}:${key}`,
+      register(namespace, registered) {
+        const record: FakeDictionary = { namespace, dictionaries: registered }
+        dictionaries.push(record)
+        return () => {
+          const index = dictionaries.indexOf(record)
+          if (index !== -1) dictionaries.splice(index, 1)
+        }
+      },
+    },
+  }
+}
+
+/** Minimal window double driving `location.hash` and `hashchange`. */
+export interface FakeHashWindow extends PortalHashWindowLike {
+  /** Set `location.hash` and notify every listener. */
+  setHash(hash: string): void
+}
+
+/**
+ * Create a fake browser window for the hash router.
+ * @param initialHash - starting `location.hash`.
+ * @returns the window double.
+ */
+export function createHashWindow(initialHash: string): FakeHashWindow {
+  let hash = initialHash
+  const listeners = new Set<() => void>()
+  const location = {
+    get hash(): string {
+      return hash
+    },
+    set hash(next: string) {
+      hash = next
+      for (const listener of [...listeners]) listener()
+    },
+  }
+  return {
+    location,
+    addEventListener(_type, listener) {
+      listeners.add(listener)
+    },
+    removeEventListener(_type, listener) {
+      listeners.delete(listener)
+    },
+    setHash(next) {
+      location.hash = next
+    },
+  }
 }
 
 /**

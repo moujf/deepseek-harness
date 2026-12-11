@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Behaviour tests for the personal workspace group: descriptor registration,
  * workspace file import/preview/knowledge flag, memory notes, runtime save,
@@ -5,7 +6,7 @@
  */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   PERSONAL_PAGES,
@@ -27,6 +28,8 @@ import type {
   DirectoryListingLike,
   FileStatLike,
   FileTextLike,
+  PersonalSkillEntryLike,
+  PersonalSkillsFace,
   PersonalWorkspaceRemote,
   RemoteFailureLike,
   RemoteResultLike,
@@ -158,12 +161,13 @@ function stateOf(storage: StorageLike): WorkspaceState {
 }
 
 describe('personal group registration', () => {
-  it('registers six pages and the dictionaries', () => {
+  it('registers six pages and the dictionaries', async () => {
     const registered: unknown[] = []
     const dictionaries: unknown[] = []
     const ctx = {
       effect(fn: () => unknown) { return fn() },
       get: () => undefined,
+      inject(_dependencies: readonly string[], callback: (scope: unknown) => void) { callback(ctx) },
       locale: {
         register: (namespace: string, dicts: unknown) => {
           dictionaries.push({ namespace, dicts })
@@ -177,11 +181,11 @@ describe('personal group registration', () => {
           return () => {}
         },
       },
-      remote: createRemote(),
+      remote: { ...createRemote(), $mount: async () => {} },
       sessions: new FakeSessions([]),
     } as unknown as ClientContext
 
-    apply(ctx)
+    await apply(ctx)
 
     expect(dictionaries).toHaveLength(1)
     expect(registered).toHaveLength(6)
@@ -303,17 +307,185 @@ describe('runtime page', () => {
 })
 
 describe('skill page', () => {
-  it('renders the catalog read-only', async () => {
+  /** Managed entry under the personal root. */
+  const managedSkill = {
+    name: 'demo-note',
+    path: 'C:/Users/user/.dsh/skills/demo-note/SKILL.md',
+    description: '演示技能：把内容整理成纪要',
+    whenToUse: '整理会议记录时',
+    body: '# 纪要\n\n按要点整理。',
+    enabled: true,
+    version: 1,
+  }
+
+  /** Scripted management face recording calls. */
+  function createManagement(entries: readonly PersonalSkillEntryLike[]): {
+    face: PersonalSkillsFace
+    calls: string[]
+  } {
+    const calls: string[] = []
+    const byName = new Map(entries.map(entry => [entry.name, entry]))
+    const face: PersonalSkillsFace = {
+      list: vi.fn(async () => ({ ok: true as const, value: entries })),
+      read: vi.fn(async (_token: string, name: string) => {
+        const entry = byName.get(name)
+        return entry === undefined
+          ? { ok: false as const, error: { code: 'personal-skills/not-found', message: 'absent' } }
+          : { ok: true as const, value: entry }
+      }),
+      save: vi.fn(async (
+        _token: string,
+        input: {
+          readonly name: string
+          readonly description: string
+          readonly body: string
+          readonly whenToUse?: string
+          readonly expectedVersion?: number
+        },
+      ) => {
+        calls.push(`save:${input.name}:${String(input.expectedVersion ?? '-')}`)
+        return { ok: true as const, value: { ...managedSkill, ...input, version: (input.expectedVersion ?? 0) + 1 } }
+      }),
+      disable: vi.fn(async (_token: string, name: string) => {
+        calls.push(`disable:${name}`)
+        return { ok: true as const, value: { ...(byName.get(name) ?? managedSkill), enabled: false } }
+      }),
+      enable: vi.fn(async (_token: string, name: string) => {
+        calls.push(`enable:${name}`)
+        return { ok: true as const, value: { ...(byName.get(name) ?? managedSkill), enabled: true } }
+      }),
+      delete: vi.fn(async (_token: string, name: string) => {
+        calls.push(`delete:${name}`)
+        return { ok: true as const, value: true }
+      }),
+    }
+    return { face, calls }
+  }
+
+  /** Render the skills page with scripted dependencies. */
+  function renderSkills(
+    remote: PersonalWorkspaceRemote,
+    management: PersonalSkillsFace,
+    options: { readonly token?: string; readonly started?: string[] } = {},
+  ) {
+    const Page = createSkillsPage({
+      remote,
+      sessions: new FakeSessions(['s1']),
+      t,
+      personalSkills: management,
+      readToken: () => options.token ?? 'token-1',
+      openPage: (pageId) => { (options.started ?? []).push(`open:${pageId}`); return true },
+      ...(options.started === undefined ? {} : { startSession: { startSession: (_id?: string, init?: { readonly prompt?: string }) => {
+        options.started!.push(`start:${init?.prompt ?? ''}`)
+      } } }),
+    })
+    return render(<Page />)
+  }
+
+  it('renders catalog rows read-only outside the personal directory', async () => {
     const remote = createRemote({
       skills: [{ name: 'dsh-doc', path: 'C:/skills/dsh-doc/SKILL.md', description: 'DSH facts', modelInvocable: true }],
     })
-    const Page = createSkillsPage({ remote, sessions: new FakeSessions(['s1']), t })
-    const view = render(<Page />)
+    const view = renderSkills(remote, createManagement([]).face)
 
     expect(await view.findByText('dsh-doc')).toBeTruthy()
     expect(view.getByRole('button', { name: zh.details })).toBeTruthy()
-    expect(view.queryByRole('button', { name: /启用|停用|启停/ })).toBeNull()
+    // A non-managed skill has no edit/toggle/test/delete buttons.
+    expect(view.queryByRole('button', { name: zh.edit })).toBeNull()
+    expect(view.queryByRole('button', { name: zh.disableSkill })).toBeNull()
+    expect(view.queryByRole('button', { name: zh.testRun })).toBeNull()
     fireEvent.click(view.getByRole('button', { name: zh.details }))
     await view.findByText(zh.readOnly)
+  })
+
+  it('creates a skill through the dialog and saves it', async () => {
+    const remote = createRemote({ skills: [] })
+    const { face, calls } = createManagement([managedSkill])
+    const view = renderSkills(remote, face)
+
+    fireEvent.click(await view.findByRole('button', { name: zh.createSkill }))
+    const dialog = view.getByRole('dialog')
+    fireEvent.change(dialog.querySelectorAll('input')[0]!, { target: { value: 'demo-note' } })
+    fireEvent.change(dialog.querySelectorAll('input')[1]!, { target: { value: '整理纪要' } })
+    fireEvent.change(dialog.querySelector('textarea')!, { target: { value: '# 纪要' } })
+    fireEvent.click(view.getByRole('button', { name: zh.saveSkill }))
+
+    await waitFor(() => { expect(calls).toEqual(['save:demo-note:-']) })
+    await waitFor(() => { expect(view.queryByRole('dialog')).toBeNull() })
+  })
+
+  it('rejects an invalid skill name in the dialog', async () => {
+    const remote = createRemote({ skills: [] })
+    const { face, calls } = createManagement([])
+    const view = renderSkills(remote, face)
+
+    fireEvent.click(await view.findByRole('button', { name: zh.createSkill }))
+    const dialog = view.getByRole('dialog')
+    fireEvent.change(dialog.querySelectorAll('input')[0]!, { target: { value: 'Bad_Name' } })
+    fireEvent.change(dialog.querySelectorAll('input')[1]!, { target: { value: '整理纪要' } })
+    fireEvent.change(dialog.querySelector('textarea')!, { target: { value: '# 纪要' } })
+    fireEvent.click(view.getByRole('button', { name: zh.saveSkill }))
+
+    await view.findByText(zh.skillNameInvalid)
+    expect(calls).toEqual([])
+  })
+
+  it('edits a managed skill with its current version', async () => {
+    const remote = createRemote({
+      skills: [{ name: 'demo-note', path: managedSkill.path, description: managedSkill.description, modelInvocable: true }],
+    })
+    const { face, calls } = createManagement([managedSkill])
+    const view = renderSkills(remote, face)
+
+    expect(await view.findByText('v1')).toBeTruthy()
+    expect(view.getByText(zh.enabledSkill)).toBeTruthy()
+
+    fireEvent.click(view.getAllByRole('button', { name: zh.edit })[0]!)
+    const dialog = view.getByRole('dialog')
+    expect((within(dialog).getByDisplayValue('demo-note') as HTMLInputElement).disabled).toBe(true)
+    fireEvent.change(dialog.querySelector('textarea')!, { target: { value: '# 新纪要' } })
+    fireEvent.click(view.getByRole('button', { name: zh.saveSkill }))
+
+    await waitFor(() => { expect(calls).toEqual(['save:demo-note:1']) })
+  })
+
+  it('disables a managed skill and reloads the list', async () => {
+    const remote = createRemote({
+      skills: [{ name: 'demo-note', path: managedSkill.path, description: managedSkill.description, modelInvocable: true }],
+    })
+    let enabled = true
+    const calls: string[] = []
+    const entry = (): PersonalSkillEntryLike => ({ ...managedSkill, enabled })
+    const face: PersonalSkillsFace = {
+      list: async () => ({ ok: true as const, value: [entry()] }),
+      read: async () => ({ ok: true as const, value: entry() }),
+      save: async () => ({ ok: true as const, value: entry() }),
+      disable: async () => {
+        enabled = false
+        calls.push('disable:demo-note')
+        return { ok: true as const, value: entry() }
+      },
+      enable: async () => ({ ok: true as const, value: entry() }),
+      delete: async () => ({ ok: true as const, value: true }),
+    }
+    const view = renderSkills(remote, face)
+
+    expect(await view.findByText(zh.enabledSkill)).toBeTruthy()
+    fireEvent.click(view.getByRole('button', { name: zh.disableSkill }))
+
+    await waitFor(() => { expect(calls).toEqual(['disable:demo-note']) })
+    await waitFor(() => { expect(view.getByText(zh.disabledSkill)).toBeTruthy() })
+  })
+
+  it('test run opens the assistant page and starts a prefilled session', async () => {
+    const remote = createRemote({
+      skills: [{ name: 'demo-note', path: managedSkill.path, description: managedSkill.description, modelInvocable: true }],
+    })
+    const started: string[] = []
+    const view = renderSkills(remote, createManagement([managedSkill]).face, { started })
+
+    fireEvent.click(await view.findByRole('button', { name: zh.testRun }))
+
+    expect(started).toEqual(['open:assistant', `start:${zh.testRunPrompt.replace('{name}', 'demo-note')}`])
   })
 })

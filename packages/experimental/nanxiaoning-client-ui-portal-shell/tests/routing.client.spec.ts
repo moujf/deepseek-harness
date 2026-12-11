@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import type { PortalPageDescriptor } from '@nanxiaoning/dsh-portal-contract/types'
 import {
   FORBIDDEN_PATH,
   NOT_FOUND_PATH,
   parseHashRoute,
   resolveRoute,
 } from '../src/client/routing.ts'
-import type { PortalPageDescriptor } from '@nanxiaoning/dsh-portal-contract/types'
-import { page } from './fakes.ts'
+import { page } from './fakes.client.ts'
 
 const pages: readonly PortalPageDescriptor[] = [
   page({ id: 'personal', path: '/personal', permission: 'personal.use' }),
@@ -22,10 +22,14 @@ describe('parseHashRoute', () => {
     expect(parseHashRoute('/agents')).toEqual({ path: '/agents', params: {} })
   })
 
-  it('decodes query parameters', () => {
+  it('decodes query parameters, valueless flags, and empty pairs', () => {
     expect(parseHashRoute('#/agents?tab=mine&q=a%20b')).toEqual({
       path: '/agents',
       params: { tab: 'mine', q: 'a b' },
+    })
+    expect(parseHashRoute('#/agents?flag&&tab=mine')).toEqual({
+      path: '/agents',
+      params: { flag: '', tab: 'mine' },
     })
   })
 

@@ -95,12 +95,7 @@ interface ServiceLookup {
 export function readThemeFace(ctx: unknown): ThemeTokenFace | undefined {
   const lookup = ctx as Partial<ServiceLookup>
   if (typeof lookup.get !== 'function') return undefined
-  let candidate: unknown
-  try {
-    candidate = lookup.get('theme', false)
-  } catch {
-    return undefined
-  }
+  const candidate = lookup.get('theme', false)
   if (typeof candidate !== 'object' || candidate === null) return undefined
   const override = (candidate as Partial<ThemeTokenFace>).overrideTokens
   return typeof override === 'function' ? (candidate as ThemeTokenFace) : undefined

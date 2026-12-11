@@ -10,7 +10,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
-import type { PortalShellConfig } from './client/types.ts'
+import type { PortalShellConfigRefs } from './client/types.ts'
 
 export type {
   PortalNav,
@@ -20,8 +20,8 @@ export type {
   PortalShellConfigRefs,
 } from './client/types.ts'
 
-/** Host-validated shell configuration shared with the Client face. */
-export type Config = PortalShellConfig
+/** Host-resolved shell configuration: every schema field is volatile, so the Loader hands it over as references. */
+export type Config = PortalShellConfigRefs
 
 /** Shell configuration synced to the browser; every field is volatile. */
 export const Config = Schema.object({

@@ -54,6 +54,7 @@
     "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
     "@nanxiaoning/dsh-client-ui-portal-shell": "workspace:*",
+    "@nanxiaoning/dsh-personal-skills": "workspace:*",
     "@nanxiaoning/dsh-portal-contract": "workspace:~",
     "@testing-library/react": "^16.3.3",
     "react": "^19.3.1",

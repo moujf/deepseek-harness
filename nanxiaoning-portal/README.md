@@ -2,7 +2,7 @@
 
 本目录是 P0 的设计、契约、验证与任务状态。新会话从这里续接。
 
-## 当前状态（2026-12-07）
+## 当前状态（2026-12-09）
 
 | 项 | 状态 |
 |---|---|
@@ -10,6 +10,7 @@
 | H1 spike | ✅ 6 项有结论，4/4 测试通过 |
 | 工程脚手架（T0） | ✅ T0-1~T0-5 全部完成（启动冒烟通过） |
 | 业务插件实现 | 🟡 Host A3/B1/C1/C4 完成；Client A3/F1（含 V6 皮肤）/F3/F4-1~2 完成（企业包单测合计 100+），B2/C4-4、F4-3/4 未开始 |
+| V6 骨架对齐（F1 增补，进行中） | 🟡 侧栅接管（priority -1）、页面内顶栅、home/work/tasks 演示页与按角色演示数据已落地；包测试 102/102、按文件覆盖率 100%、企业门禁 6/6；待重建产物做原型截图验收 |
 | 联调验收 | ⬜ 未开始 |
 
 进度口径：64 个任务，完成 39，进行中 1（H1-4 真机占位页 + F1-3 深链细节），未开始 24。明细见 `02design/04-P0任务清单与状态.md`。
@@ -25,14 +26,17 @@
 | `02design/03-H1-spike报告.md` | 6 项接缝验证结论与证据 |
 | `02design/04-P0任务清单与状态.md` | **实时任务清单与进度；续接先读这份** |
 | `02design/05-子代理并行执行规划.md` | 后端/前端波次的子代理分派、brief、同步点与停止条件 |
+| `02design/06-插件化与分发安装说明.md` | 插件化形态、`dsh plugin` 安装路径、六项阻断问题与三条分发通道对比 |
+| `HANDOFF.md` | 交接给其他 Agent 工具的交接单（当前为 2026-12-09「V6 骨架对齐」增量） |
 
 ## 下一步（业务实现）
 
-1. **B2-1/B2-2、C4-4**：智能体目录与 MCP 管理 UI（Host 服务与 `portalNav` 均已就绪）。
-2. **F1-3**：深链细节（刷新保持与合法页直达待真机）。F1-4 品牌/主题已完成（整站 V6 皮肤）；**侧栏分组标题暂缓**（官方 `sidebar.panellist` 无分组字段，接管 `sidebar` 单槽会丢失工作区浏览器/设置入口，详见 `02design/04` 的待办），后续可能重启。
-3. **F4-3/F4-4**：流式进度订阅与会话内卡片集成（F4-1/F4-2 已就绪）。
-4. **F3-3/F3-4**：个人配置占位与可选持久化。
-5. 其余模块按 `04` 的依赖顺序推进。
+1. **V6 骨架对齐收尾**（2026-12-09 起，进行中）：包测试 102/102、按文件覆盖率 100%、企业门禁 6/6 已过；剩余为重建 web 产物后对照原型截图验收（侧栅折叠、403/404、窄宽布局）。已知差距：assist 生成的演示任务仅页面内存活、不跨页共享；助手页无顶栅；侧栅遮蔽期间官方工作区浏览器/设置入口不可达。仓库级 `verify-client-ui-i18n` 与 `verify-no-unknown-casts` 对旧包仍红（均为既有欠账，本次改动 0 处）。
+2. **B2-1/B2-2、C4-4**：智能体目录与 MCP 管理 UI（Host 服务与 `portalNav` 均已就绪）。
+3. **F1-3**：深链细节（刷新保持与合法页直达待真机）。F1-4 品牌/主题已完成（整站 V6 皮肤）；侧栏整列接管已于 2026-12-09 重启并落地（`priority: -1` 遮蔽，见 `02design/04`）。
+4. **F4-3/F4-4**：流式进度订阅与会话内卡片集成（F4-1/F4-2 已就绪）。
+5. **F3-3/F3-4**：个人配置占位与可选持久化。
+6. 其余模块按 `04` 的依赖顺序推进。
 
 ## T0 工程前置（已完成）
 
@@ -47,14 +51,12 @@
 ## 新会话续接提示（直接复制）
 
 ```text
-继续南小宁门户 P0：先读 nanxiaoning-portal/README.md 和
-02design/04-P0任务清单与状态.md，确认当前状态。
-T0 已全部完成（含启动冒烟）。业务实现从 A3-2（enterpriseAuth）开始：
-A3 是 B1/C1/C4 权限拒绝用例的前置；B1/C1/C4 可先用测试桩并行，
-A3-2 落地后换真实服务回归。注意各包骨架与共享注册已提交
-（commit aa84ecf9ca），子代理只改自己的包目录。
+继续南小宁门户：先读 nanxiaoning-portal/README.md 和
+02design/04-P0任务清单与状态.md（先看末尾「状态流水」最后几行），确认当前状态。
+当前进行中：F1 增补「V6 骨架与导航对齐」（侧栅 priority -1 遮蔽、页面内顶栅、
+home/work/tasks 演示页、演示数据），收尾项见「下一步」第 1 条。
 约束：dsh 钉 0.2.3-alpha.3；不 fork 内核；P0 用方法级 token；
-技能页只读；页面用 main + sidebar.panellist。
+技能页只读；页面用 main + sidebar.panellist，门户壳以 priority -1 遮蔽官方 sidebar。
 ```
 
 ## 常用命令
@@ -71,6 +73,9 @@ node --import tsx scripts/init-nanxiaoning-profile.ts
 
 # 启动（T0-5 已通过；注意 pnpm dsh 先跑 install 再启动，启动命令本身无子命令）
 pnpm dsh --profile nanxiaoning --no-open --port 3199
+
+# Windows 演示启动（读取仓库外 overlay C:\tmp\nx-demo-user.yml；未设 NX_PORTAL_DEMO_PASSWORD 时交互询问）
+./nanxiaoning-portal/start-portal.ps1    # 可选 -Port 3200 / -Patch <overlay.yml>；overlay 缺失会直接报错
 ```
 
 ## 已锁定决策（避免返工）
@@ -79,8 +84,9 @@ pnpm dsh --profile nanxiaoning --no-open --port 3199
 |---|---|
 | 鉴权 | P0 方法级 token + 每方法 `assert`；Peer + `remoteAccess` 列 P1 |
 | 技能 | 官方无管理页、无 per-skill API；P0 只读目录 |
-| 页面 | `main` keyed + `sidebar.panellist`，不覆盖官方 layout |
-| 门户皮肤 | 整站 V6 蓝 token（`ctx.theme.overrideTokens`）+ 品牌位双行；**不接管 `sidebar` 单槽**（分组标题暂缓，后续可能重启） |
+| 页面 | `main` keyed + `sidebar.panellist` 注册页面，不覆盖官方 layout；门户侧栅以 `priority: -1` 遮蔽官方 `sidebar` 单槽（可回退；遮蔽期间工作区浏览器/设置入口不可达） |
+| 门户皮肤 | 整站 V6 蓝 token（`ctx.theme.overrideTokens`）+ 门户自绘侧栅/页面样式；顶栅在页面组件内渲染（助手页无顶栅） |
+| 演示数据 | 演示数据优先并标注演示；角色跟登录主体 `principal.roles[0]`，不做假下拉 |
 | 任务卡 | 四类 `portal_*` ActionCard，Host/Client 同名常量对齐 |
 | MCP | 包装 `ctx.mcpManager`，治理层集中持有 disposer |
 

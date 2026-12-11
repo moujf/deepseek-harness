@@ -57,6 +57,15 @@ export const PERSONAL_STORE_ERROR_CODES = [
   'personal-store/invalid-kind',
 ] as const
 
+/** Remote error codes raised by `personal-skills`. */
+export const PERSONAL_SKILLS_ERROR_CODES = [
+  'personal-skills/not-found',
+  'personal-skills/duplicate-name',
+  'personal-skills/readonly-source',
+  'personal-skills/version-conflict',
+  'personal-skills/invalid-input',
+] as const
+
 /** Error codes raised by the official gateway itself. */
 export const GATEWAY_ERROR_CODES = [
   'gateway/bad-request',
@@ -71,6 +80,7 @@ export const PORTAL_ERROR_CODES = [
   ...TOOL_CATALOG_ERROR_CODES,
   ...MCP_GOVERNANCE_ERROR_CODES,
   ...PERSONAL_STORE_ERROR_CODES,
+  ...PERSONAL_SKILLS_ERROR_CODES,
   ...GATEWAY_ERROR_CODES,
 ] as const
 
@@ -133,6 +143,17 @@ export interface PortalErrorDetails {
   readonly 'personal-store/quota-exceeded': { readonly limit: number }
   /** The requested item kind is not supported. */
   readonly 'personal-store/invalid-kind': { readonly kind: string }
+
+  /** The skill does not exist under the personal skill directory. */
+  readonly 'personal-skills/not-found': { readonly name: string }
+  /** Another skill already uses this kebab-case name. */
+  readonly 'personal-skills/duplicate-name': { readonly name: string }
+  /** The skill lives outside the personal skill directory and stays read-only. */
+  readonly 'personal-skills/readonly-source': { readonly path: string }
+  /** The caller's expected version is stale. */
+  readonly 'personal-skills/version-conflict': { readonly expected: number; readonly actual: number }
+  /** An input field failed validation. */
+  readonly 'personal-skills/invalid-input': { readonly field?: string }
 }
 
 /** Error codes raised by the official gateway itself. */

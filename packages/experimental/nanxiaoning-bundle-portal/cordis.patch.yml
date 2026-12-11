@@ -46,9 +46,15 @@
       name: '@nanxiaoning/dsh-client-ui-portal-shell'
       config:
         productName: 南小宁
-        defaultPage: assistant
+        defaultPage: home
     - id: personal-workspace
       name: '@nanxiaoning/dsh-client-ui-personal-workspace'
+
+    # Capability plaza (F5): the two server-backed pages — public business
+    # capabilities and "my capabilities". Both talk to the capability API
+    # through the portal auth principal.
+    - id: client-capability-plaza
+      name: '@nanxiaoning/dsh-client-ui-capability-plaza'
 
     # Assistant (F4): Host task-card kinds plus the conversation entry, status
     # bar and card bodies. The conversation panel itself stays official.
@@ -68,6 +74,11 @@
       name: '@nanxiaoning/dsh-tool-catalog'
     - id: mcp-governance
       name: '@nanxiaoning/dsh-mcp-governance'
+
+    # Personal skill management (F3): writes SKILL.md under ~/.dsh/skills
+    # so created skills are model-usable without a restart.
+    - id: personal-skills
+      name: '@nanxiaoning/dsh-personal-skills'
 
 # ── future portal plugins (packages not created yet; keep commented) ────────
 # When a package lands, move its row into the insert list above (or a new

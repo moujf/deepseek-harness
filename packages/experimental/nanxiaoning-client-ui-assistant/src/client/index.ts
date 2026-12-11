@@ -107,7 +107,7 @@ export function createAssistantPageDescriptor(): PortalPageDescriptor {
     locale: PORTAL_ASSISTANT_NAMESPACE,
     labelKey: 'nav',
     permission: ASSISTANT_PAGE_PERMISSION,
-    order: 0,
+    order: 3,
   }
 }
 

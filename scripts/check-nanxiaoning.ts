@@ -66,6 +66,12 @@ const MCP_GOVERNANCE: EnterprisePackage = {
   testConfig: 'packages/experimental/nanxiaoning-mcp-governance/vitest.config.ts',
 }
 
+const PERSONAL_SKILLS: EnterprisePackage = {
+  dir: 'packages/experimental/nanxiaoning-personal-skills',
+  name: '@nanxiaoning/dsh-personal-skills',
+  testConfig: 'packages/experimental/nanxiaoning-personal-skills/vitest.config.ts',
+}
+
 const CLIENT_SCAFFOLD: EnterprisePackage = {
   dir: 'packages/experimental/nanxiaoning-client-ui-portal-scaffold',
   name: '@nanxiaoning/dsh-client-ui-portal-scaffold',
@@ -107,6 +113,7 @@ const PACKAGES: readonly EnterprisePackage[] = [
   AGENT_REGISTRY,
   TOOL_CATALOG,
   MCP_GOVERNANCE,
+  PERSONAL_SKILLS,
   HOST_SCAFFOLD,
   CLIENT_SCAFFOLD,
   CLIENT_ENTERPRISE_AUTH,
@@ -137,6 +144,7 @@ const TYPERT_CONTRIBUTORS: readonly TypertContributor[] = [
   { pkg: AGENT_REGISTRY, endpoint: 'agentRegistry/create' },
   { pkg: TOOL_CATALOG, endpoint: 'toolCatalog/create' },
   { pkg: MCP_GOVERNANCE, endpoint: 'mcpGovernance/create' },
+  { pkg: PERSONAL_SKILLS, endpoint: 'personalSkills/save' },
 ]
 
 /** Outcome of one gate check. */

@@ -1,0 +1,25 @@
+{
+  // Client face leaf. The client aggregate references this file so Typert's
+  // Host pass does not read the browser half, which imports the generated
+  // `@nanxiaoning/dsh-enterprise-auth/remote` projection.
+  "extends": "../../../tsconfig.base.client.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types",
+    "tsBuildInfoFile": "lib/tsconfig.client.tsbuildinfo"
+  },
+  "include": [
+    "src"
+  ],
+  "references": [
+    {
+      "path": "../../../vendor/cordis"
+    },
+    {
+      "path": "../nanxiaoning-enterprise-auth"
+    },
+    {
+      "path": "../nanxiaoning-portal-contract"
+    }
+  ]
+}

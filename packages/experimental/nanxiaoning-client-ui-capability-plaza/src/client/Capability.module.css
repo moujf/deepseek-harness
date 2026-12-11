@@ -1,0 +1,293 @@
+/*
+ * Visual language of the approved V6 portal reference, scoped to the capability
+ * plaza pages: light blue-gray canvas, white panels, indigo accents.
+ * Class names are module-scoped, so other portal pages keep their own styles.
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 21px 26px;
+  background: #f4f7fc;
+  color: #20324d;
+  font: 14px/1.65 -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  min-height: 100%;
+}
+
+.heading h1 {
+  margin: 0;
+  font-size: 23px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #20324d;
+}
+
+.heading p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #8093ad;
+}
+
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tab {
+  border: 1px solid #e8eef6;
+  background: #fff;
+  color: #526780;
+  border-radius: 999px;
+  padding: 5px 15px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tab:hover {
+  border-color: #c7d9f5;
+  color: #3478ff;
+}
+
+.tabActive {
+  background: #3478ff;
+  border-color: #3478ff;
+  color: #fff;
+}
+
+.tabActive:hover {
+  color: #fff;
+}
+
+.spacer {
+  margin-left: auto;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #e8eef6;
+  border-radius: 11px;
+  padding: 17px 19px;
+  min-width: 0;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+
+.panelHead h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #20324d;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.card {
+  border: 1px solid #e8eef6;
+  border-radius: 10px;
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  background: #fff;
+  min-width: 0;
+}
+
+.cardRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ico {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: #edf4ff;
+  color: #3478ff;
+  border-radius: 9px;
+  font-weight: 700;
+}
+
+.cardTitle {
+  font-weight: 600;
+  color: #20324d;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.cardDesc {
+  color: #8093ad;
+  font-size: 12px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.7;
+  white-space: nowrap;
+}
+
+.badgeBlue {
+  background: #edf4ff;
+  color: #3478ff;
+}
+
+.badgeGreen {
+  background: #e5f7f1;
+  color: #169b81;
+}
+
+.badgeGrey {
+  background: #f1f4f8;
+  color: #8093ad;
+}
+
+.actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.button {
+  border: 1px solid #dbe4f0;
+  background: #fff;
+  color: #526780;
+  border-radius: 7px;
+  padding: 5px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  border-color: #c7d9f5;
+  color: #3478ff;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.primary {
+  background: #3478ff;
+  border-color: #3478ff;
+  color: #fff;
+}
+
+.primary:hover:not(:disabled) {
+  background: #2869ed;
+  color: #fff;
+}
+
+.empty {
+  color: #91a2b9;
+  font-size: 12px;
+  padding: 14px 2px;
+}
+
+.alert {
+  color: #c53030;
+  font-size: 12px;
+}
+
+.notice {
+  background: #e5f7f1;
+  color: #169b81;
+  border: 1px solid #cdeee3;
+  border-radius: 8px;
+  padding: 9px 13px;
+  font-size: 12px;
+}
+
+.footer {
+  text-align: center;
+  color: #91a2b9;
+  font-size: 11px;
+  padding: 4px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+  color: #8093ad;
+  font-size: 12px;
+}
+
+.search {
+  max-width: 230px;
+  min-width: 180px;
+}
+
+.tableWrap {
+  overflow: auto;
+  border: 1px solid #e8eef6;
+  border-radius: 8px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+}
+
+.table th {
+  color: #8295af;
+  font-weight: 550;
+  background: #f4f7fc;
+  padding: 11px 10px;
+  border-bottom: 1px solid #e8eef6;
+  white-space: nowrap;
+}
+
+.table td {
+  color: #526780;
+  padding: 12px 10px;
+  border-bottom: 1px solid #edf1f6;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.table td b {
+  color: #20324d;
+}
+
+.table td small {
+  display: block;
+  color: #91a2b9;
+  font-size: 10px;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
